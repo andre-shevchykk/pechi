@@ -1,0 +1,29 @@
+name = "kurs-grubka"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "drop-trailing-slash"
+not_found_handling = "none"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kurs-grubka"
+database_id = "50264366-0b11-477b-a820-a7967011afa5"
+
+# Відео в R2: розкоментувати, коли R2 увімкнено і бакет створено.
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "kurs-grubka-video"
+
+[vars]
+MAX_DEVICE_SWITCHES = "4"
+# APP_SECRET необовʼязковий: якщо не задано, генерується і зберігається в D1 (таблиця config).
+# Для Bunny Stream (необовʼязково): BUNNY_LIBRARY_ID, BUNNY_TOKEN_KEY, BUNNY_VIDEO_1..5

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Адмінка курсу</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><b>🔥 Адмінка курсу</b><a href="/kurs">Курс</a><a href="#" id="out">Вийти</a></header>
+<main>
+  <h2>Додати учня після оплати</h2>
+  <form id="add" style="display:grid;grid-template-columns:2fr 2fr 2fr auto;gap:10px;align-items:end">
+    <div><label for="em">Email</label><input id="em" type="email" required></div>
+    <div><label for="nm">Імʼя</label><input id="nm"></div>
+    <div><label for="pl">Тариф</label><select id="pl"></select></div>
+    <button class="btn">Додати</button>
+  </form>
+  <p class="note" id="newpw" hidden></p>
+  <h2>Учні</h2>
+  <table><thead><tr><th>Email / імʼя</th><th>Тариф</th><th>Годин супроводу</th><th>Пристрій</th><th>Змін пристрою за 30 дн.</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+</main>
+<script src="/common.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>
