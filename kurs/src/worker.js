@@ -98,6 +98,22 @@ async function handleApi(req, env, url) {
   const p = url.pathname;
   if (p === '/api/plans') return json(200, { plans: PLANS, lessons: LESSONS });
   if (p === '/api/login' && req.method === 'POST') return login(req, env);
+  // Перший запуск: поки адміна немає, будь-хто з адресою сайту може створити його один раз.
+  if (p === '/api/setup') {
+    const admin = await env.DB.prepare("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").first();
+    if (req.method === 'GET') return json(200, { needed: !admin });
+    if (admin) return json(403, { error: 'already_done' });
+    const b = await readJson(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    const password = String(b.password || '');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { error: 'Невірний email' });
+    if (password.length < 10) return json(400, { error: 'Пароль має бути не коротший за 10 символів' });
+    const { salt, hash } = await hashPassword(password);
+    const id = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO users (id, email, name, plan, role, salt, hash, consult_hours, created_at) SELECT ?, ?, 'Адмін', 'support', 'admin', ?, ?, 0, ? WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin')")
+      .bind(id, email, salt, hash, Date.now()).run();
+    return json(200, { ok: true });
+  }
   if (p === '/api/logout' && req.method === 'POST') {
     const a = await authenticate(req, env);
     if (a.user) await env.DB.prepare('UPDATE users SET session_token = NULL WHERE id = ?').bind(a.user.id).run();

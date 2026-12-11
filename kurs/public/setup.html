@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Перший запуск · Курс</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><b><a href="/" style="color:#fff;text-decoration:none">🔥 Садиба Анатолія · Курс</a></b></header>
+<main>
+  <form class="card" id="f" hidden>
+    <h2 style="margin-top:0">Створити адміна</h2>
+    <p class="small">Це робиться один раз. Після цього сторінка більше не працює.</p>
+    <label for="email">Ваш email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="pw">Пароль (від 10 символів)</label>
+    <input id="pw" type="password" autocomplete="new-password" minlength="10" required>
+    <p class="err" id="err"></p>
+    <button class="btn" style="width:100%">Створити</button>
+  </form>
+  <div class="card" id="done" hidden>
+    <h2 style="margin-top:0">Адмін уже є</h2>
+    <p><a class="btn" href="/login">Увійти</a></p>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script src="/setup.js"></script>
+</body>
+</html>
