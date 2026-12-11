@@ -1,0 +1,13 @@
+{
+  "name": "kurs-grubka",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Прототип сайту онлайн-курсу по кладці грубки (Садиба Анатолія)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "demo-videos": "bash scripts/make-demo-videos.sh",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
