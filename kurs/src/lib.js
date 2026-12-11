@@ -1,0 +1,92 @@
+// Спільна логіка без привʼязки до платформи (Web Crypto є і в Cloudflare Workers, і в Node 20+).
+
+export const PLANS = {
+  video: { title: 'Відеокурс', lessons: [1, 2, 3, 4, 5], consultHours: 0 },
+  support: { title: 'Відеокурс + супровід майстра Анатолія', lessons: [1, 2, 3, 4, 5], consultHours: 5 },
+  group: { title: 'Мала група', lessons: [1, 2, 3, 4, 5], consultHours: 2 },
+};
+
+export const LESSONS = [
+  { id: 1, title: 'Проєкт грубки і матеріали', about: 'Порядовка, розміри під кімнату, яка цегла і глина, скільки чого купити.' },
+  { id: 2, title: 'Фундамент і перші ряди', about: 'Окремий фундамент, гідроізоляція, зольник, піддувальні дверцята.' },
+  { id: 3, title: 'Топка', about: 'Шамот, колосник, топкові дверцята, шви і розчин.' },
+  { id: 4, title: 'Димообороти і засувка', about: 'Канали, чистки, перекриття, засувка.' },
+  { id: 5, title: 'Димохід, безпека і перша протопка', about: 'Розділки, відступи від дерева, просушка, перша протопка.' },
+];
+
+// PBKDF2-SHA256. 20 000 ітерацій, щоб вкластися в 10 мс CPU безкоштовного Workers.
+// Паролі учнів генеруються випадково (~50 біт), тож цього достатньо. Адміну: довгий пароль.
+export const PBKDF2_ITER = 20000;
+
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+export function randomHex(bytes = 16) {
+  return hex(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+export function randomToken(bytes = 24) {
+  return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+export async function hashPassword(pw, salt = randomHex(16), iter = PBKDF2_ITER) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: iter }, key, 256);
+  return { salt, hash: hex(bits) };
+}
+
+export function safeEqual(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+export function genPassword() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), b => abc[b % abc.length]).join('');
+}
+
+async function hmac(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
+}
+
+export function signMedia(secret, sessionToken, lessonId, file, exp) {
+  return hmac(secret, `${sessionToken}|${lessonId}|${file}|${exp}`);
+}
+
+export async function mediaUrl(secret, sessionToken, lessonId, file, ttlS) {
+  const exp = Math.floor(Date.now() / 1000) + ttlS;
+  return `/media/${lessonId}/${encodeURIComponent(file)}?e=${exp}&s=${await signMedia(secret, sessionToken, lessonId, file, exp)}`;
+}
+
+export async function rewritePlaylist(text, secret, sessionToken, lessonId, ttlS = 4 * 3600) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const t = line.trim();
+    if (t.startsWith('#EXT-X-KEY')) {
+      out.push(t.replace(/URI="[^"]*"/, `URI="${await mediaUrl(secret, sessionToken, lessonId, 'key', ttlS)}"`));
+    } else if (t && !t.startsWith('#')) {
+      out.push(await mediaUrl(secret, sessionToken, lessonId, t.split('/').pop(), ttlS));
+    } else out.push(line);
+  }
+  return out.join('\n');
+}
+
+// Bunny Stream embed token: SHA256_HEX(token_key + video_id + expires)
+export async function bunnyEmbedUrl(libraryId, videoId, tokenKey, ttlS = 3600) {
+  const expires = Math.floor(Date.now() / 1000) + ttlS;
+  const token = hex(await crypto.subtle.digest('SHA-256', enc.encode(tokenKey + videoId + expires)));
+  return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}?token=${token}&expires=${expires}`;
+}
+
+export function parseCookies(header) {
+  const out = {};
+  for (const part of (header || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}

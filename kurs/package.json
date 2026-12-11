@@ -2,12 +2,17 @@
   "name": "kurs-grubka",
   "version": "0.1.0",
   "private": true,
-  "description": "Прототип сайту онлайн-курсу по кладці грубки (Садиба Анатолія)",
+  "description": "Сайт онлайн-курсу по кладці грубки (Садиба Анатолія)",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "demo-videos": "bash scripts/make-demo-videos.sh",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute kurs-grubka --local --file schema.sql",
+    "db:remote": "wrangler d1 execute kurs-grubka --remote --file schema.sql",
+    "demo-videos": "bash scripts/make-demo-videos.sh --local",
     "test": "node --test test/*.test.js"
   },
-  "engines": { "node": ">=20" }
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
 }

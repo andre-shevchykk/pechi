@@ -1,0 +1,23 @@
+name = "kurs-grubka"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "drop-trailing-slash"
+not_found_handling = "none"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kurs-grubka"
+database_id = "ЗАМІНИТИ_ПІСЛЯ_wrangler_d1_create"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "kurs-grubka-video"
+
+[vars]
+MAX_DEVICE_SWITCHES = "4"
+# APP_SECRET задається як секрет: npx wrangler secret put APP_SECRET
+# Для Bunny Stream (необовʼязково): BUNNY_LIBRARY_ID, BUNNY_TOKEN_KEY, BUNNY_VIDEO_1..5
