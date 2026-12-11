@@ -6,16 +6,19 @@
 
 Безкоштовний тариф Cloudflare: **Workers** (код і сторінки), **D1** (учні й сесії), **R2** (зашифровані відео, 10 ГБ безкоштовно, трафік не тарифікується). Ліміт Workers 100 000 запитів на день: це приблизно 800 переглядів 20-хвилинного уроку.
 
-## Перший запуск на Cloudflare
+## Як він розгорнутий зараз
+
+Cloudflare Workers Builds бере код з GitHub (папка `kurs/`) і сам розгортає його після кожного push. Таблиці в D1 створюються самі при першому запиті, секрет для підписів генерується і зберігається в D1. Адміна додали через D1 Console (INSERT з хешем, див. `scripts/create-admin.mjs`).
+
+## Запуск з командного рядка (якщо є API-токен)
 
 Потрібні змінні середовища `CLOUDFLARE_API_TOKEN` (шаблон «Edit Cloudflare Workers» + D1 Edit) і `CLOUDFLARE_ACCOUNT_ID`.
 
 ```bash
 cd kurs && npm install
 npx wrangler d1 create kurs-grubka            # вписати database_id у wrangler.toml
-npx wrangler r2 bucket create kurs-grubka-video
+npx wrangler r2 bucket create kurs-grubka-video   # і розкоментувати [[r2_buckets]] у wrangler.toml
 npm run db:remote                              # таблиці
-openssl rand -hex 32 | npx wrangler secret put APP_SECRET
 npm run deploy                                 # адреса: https://kurs-grubka.<subdomain>.workers.dev
 node scripts/create-admin.mjs ваш@email --remote
 bash scripts/upload-lesson.sh 1 урок1.mp4 --remote   # і так 5 уроків
@@ -24,7 +27,6 @@ bash scripts/upload-lesson.sh 1 урок1.mp4 --remote   # і так 5 урок�
 ## Локально
 
 ```bash
-echo 'APP_SECRET=local-dev' > .dev.vars
 npm run db:local
 node scripts/create-admin.mjs admin@kurs.local --local --password admin1234
 node scripts/create-admin.mjs demo@kurs.local --local --role student --plan support --password demo1234

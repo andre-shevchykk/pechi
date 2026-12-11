@@ -2,6 +2,7 @@
 // Сторінки віддає Workers Assets (папка public/), цей код обробляє /api/* і /media/*.
 // D1 (DB): учні й сесії. R2 (MEDIA): зашифровані HLS-уроки lessons/<n>/{index.m3u8,seg*.ts,enc.key}.
 
+import SCHEMA from '../schema.sql';
 import { PLANS, LESSONS, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
 
 const SESSION_TTL_S = 30 * 24 * 3600;
@@ -122,7 +123,7 @@ async function handleApi(req, env, url) {
     if (env.BUNNY_LIBRARY_ID && env.BUNNY_TOKEN_KEY && bunnyId) {
       return json(200, { kind: 'bunny', url: await bunnyEmbedUrl(env.BUNNY_LIBRARY_ID, bunnyId, env.BUNNY_TOKEN_KEY), watermark: user.email });
     }
-    const head = await env.MEDIA.head(`lessons/${id}/index.m3u8`);
+    const head = env.MEDIA && await env.MEDIA.head(`lessons/${id}/index.m3u8`);
     if (!head) return json(404, { error: 'no_video' });
     return json(200, { kind: 'hls', url: await mediaUrl(env.APP_SECRET, user.session_token, id, 'index.m3u8', MEDIA_LINK_TTL_S), watermark: user.email });
   }
@@ -178,7 +179,7 @@ async function handleMedia(req, env, url) {
     return text(403, 'bad link');
   }
   const key = `lessons/${id}/${file === 'key' ? 'enc.key' : file}`;
-  const obj = await env.MEDIA.get(key);
+  const obj = env.MEDIA && await env.MEDIA.get(key);
   if (!obj) return text(404, 'not found');
   const headers = { ...SEC, 'Cache-Control': 'private, no-store' };
   if (file === 'index.m3u8') {
@@ -189,10 +190,30 @@ async function handleMedia(req, env, url) {
   return new Response(obj.body, { headers });
 }
 
+// Секрет для підписів: з APP_SECRET або (якщо не задано) генерується один раз і зберігається в D1.
+// Таблиці створюються самі при першому запиті (CREATE TABLE IF NOT EXISTS).
+let cachedSecret = null, migrated = false;
+async function migrate(env) {
+  if (migrated) return;
+  const stmts = SCHEMA.replace(/--.*$/gm, '').split(';').map(x => x.trim()).filter(Boolean);
+  await env.DB.batch(stmts.map(q => env.DB.prepare(q)));
+  migrated = true;
+}
+async function ensureSecret(env) {
+  await migrate(env);
+  if (env.APP_SECRET) return env.APP_SECRET;
+  if (cachedSecret) return cachedSecret;
+  await env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('app_secret', ?)").bind(randomToken(32)).run();
+  const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'app_secret'").first();
+  return (cachedSecret = row.value);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!env.APP_SECRET) return text(500, 'APP_SECRET не задано: npx wrangler secret put APP_SECRET');
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+      env = { ...env, APP_SECRET: await ensureSecret(env) };
+    }
     try {
       if (url.pathname.startsWith('/api/')) return await handleApi(req, env, url);
       if (url.pathname.startsWith('/media/')) return await handleMedia(req, env, url);
