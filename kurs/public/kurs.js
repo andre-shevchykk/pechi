@@ -37,8 +37,8 @@ function fsButton() {
 
 async function play(lesson) {
   stop(); overlay('Завантаження…');
-  document.getElementById('ltitle').textContent = `Урок ${lesson.id}. ${lesson.title}`;
-  document.getElementById('labout').textContent = lesson.about;
+  document.getElementById('ltitle').textContent = `Урок ${lesson.num}. ${lesson.title}`;
+  document.getElementById('labout').textContent = lesson.about || '';
   document.querySelectorAll('.side button').forEach(b => b.setAttribute('aria-current', b.dataset.id == lesson.id));
   let src;
   try { src = await api(`/api/lessons/${lesson.id}/play`); }
@@ -71,21 +71,32 @@ async function checkSession() {
   try { await api('/api/heartbeat', {}); } catch (e) { if (e.status === 401) kick(e.code); }
 }
 
+function showExtra(course) {
+  const extra = document.getElementById('extra');
+  extra.textContent = '';
+  if (course.consultHoursLeft > 0) {
+    const n = document.createElement('p'); n.className = 'note';
+    n.textContent = `Супровід майстра Анатолія по курсу «${course.title}»: залишилось ${course.consultHoursLeft} год. Напишіть у Viber, щоб домовитись про дзвінок, і надішліть фото кладки.`;
+    extra.append(n);
+  }
+}
+
 (async () => {
   try { me = await api('/api/me'); } catch (e) { return kick(e.code); }
-  document.getElementById('who').textContent = `${me.user.email} · ${me.user.planTitle}`;
+  document.getElementById('who').textContent = me.user.email;
   const side = document.getElementById('side');
-  for (const l of me.lessons) {
-    const b = document.createElement('button');
-    b.dataset.id = l.id; b.textContent = `${l.id}. ${l.title}`;
-    b.onclick = () => play(l);
-    side.append(b);
+  if (!me.courses.length) { side.textContent = 'У вас ще немає відкритих курсів.'; overlay('Курсів поки немає'); }
+  for (const c of me.courses) {
+    const h = document.createElement('h3'); h.textContent = c.title; side.append(h);
+    const plan = document.createElement('div'); plan.className = 'small'; plan.textContent = c.planTitle; plan.style.margin = '-4px 0 8px'; side.append(plan);
+    for (const l of c.lessons) {
+      const b = document.createElement('button');
+      b.dataset.id = l.id; b.textContent = `${l.num}. ${l.title}`;
+      b.onclick = () => { play({ ...l, id: l.id, num: l.num }); showExtra(c); };
+      side.append(b);
+    }
   }
-  const extra = document.getElementById('extra');
-  if (me.user.consultHoursLeft > 0) {
-    extra.innerHTML = '<p class="note"></p>';
-    extra.firstChild.textContent = `Супровід майстра Анатолія: залишилось ${me.user.consultHoursLeft} год. Напишіть у Viber, щоб домовитись про дзвінок, і надішліть фото кладки.`;
-  }
+  if (me.courses[0]) showExtra(me.courses[0]);
   // Перевірка кожні 20 с: якщо хтось увійшов з іншого пристрою, тут відео зупиниться.
   setInterval(checkSession, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });

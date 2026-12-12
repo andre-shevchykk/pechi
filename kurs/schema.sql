@@ -30,3 +30,31 @@ CREATE TABLE IF NOT EXISTS config (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+-- Курси, уроки і доступи учнів до курсів (кілька курсів на одному сайті)
+CREATE TABLE IF NOT EXISTS courses (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  about TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft',
+  price_video INTEGER,
+  price_support INTEGER,
+  price_group INTEGER,
+  sort INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS lessons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  course_id TEXT NOT NULL,
+  num INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  about TEXT NOT NULL DEFAULT '',
+  bunny_id TEXT
+);
+CREATE INDEX IF NOT EXISTS lessons_course ON lessons(course_id, num);
+CREATE TABLE IF NOT EXISTS enrollments (
+  user_id TEXT NOT NULL,
+  course_id TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  consult_hours INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, course_id)
+);

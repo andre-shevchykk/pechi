@@ -1,9 +1,39 @@
-fetch('/api/plans').then(r => r.json()).then(d => {
-  const ol = document.getElementById('lessons');
-  for (const l of d.lessons) {
-    const li = document.createElement('li');
-    const b = document.createElement('b'); b.textContent = `Урок ${l.id}. ${l.title}`;
-    li.append(b, l.about);
-    ol.append(li);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const money = v => v == null ? null : `${Number(v).toLocaleString('uk-UA')} грн`;
+const FEATURES = {
+  video: ['Усі відеоуроки курсу, доступ на 12 місяців', 'Порядовка і список матеріалів (PDF)', 'Перегляд на одному пристрої'],
+  support: ['Все з тарифу «Відеокурс»', 'До 5 годин консультацій майстра (відеодзвінок або Viber)', 'Перевірка ваших фото кладки на кожному етапі', 'Розбір проєкту під вашу кімнату'],
+  group: ['До 6 людей у групі', 'Все з тарифу «Відеокурс»', 'Онлайн-зустрічі з Анатолієм', 'День практики на обʼєкті (Нововолинськ)'],
+};
+fetch('/api/catalog').then(r => r.json()).then(d => {
+  const box = document.getElementById('courses'), chips = document.getElementById('chips');
+  for (const c of d.courses) {
+    const a = el('a', 'chip', c.status === 'soon' ? `${c.title} · скоро` : c.title); a.href = '#c-' + c.id; chips.append(a);
+    const sec = el('section', 'course'); sec.id = 'c-' + c.id;
+    sec.append(el('h2', null, c.title));
+    if (c.status === 'soon') sec.append(el('span', 'tag', 'Скоро'));
+    if (c.about) sec.append(el('p', 'lead', c.about));
+    if (c.lessons.length) {
+      const ol = el('ol', 'lessons');
+      for (const l of c.lessons) { const li = el('li'); li.append(el('b', null, `Урок ${l.num}. ${l.title}`), l.about || ''); ol.append(li); }
+      sec.append(ol);
+    }
+    if (c.status === 'open') {
+      const plans = el('div', 'plans');
+      for (const [key, plan] of Object.entries(d.plans)) {
+        const pr = money(c['price_' + key]);
+        if (!pr) continue;
+        const card = el('div', 'plan' + (key === 'support' ? ' best' : ''));
+        if (key === 'support') card.append(el('span', 'tag', 'Найкраще для першої роботи'));
+        card.append(el('h3', null, key === 'support' ? 'Курс + супровід Анатолія' : plan.title), el('div', 'price', pr));
+        const ul = el('ul'); for (const f of FEATURES[key]) ul.append(el('li', null, f));
+        const btn = el('a', 'btn' + (key === 'support' ? '' : ' ghost'), key === 'group' ? 'Записатися' : 'Купити'); btn.href = '#buy';
+        card.append(ul, btn); plans.append(card);
+      }
+      sec.append(plans);
+    } else {
+      sec.append(el('p', 'small', 'Хочете дізнатися першим? Напишіть нам, і ми повідомимо про старт.'));
+    }
+    box.append(sec);
   }
 });

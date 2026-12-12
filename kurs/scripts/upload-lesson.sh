@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Шифрує урок у HLS (AES-128) і завантажує в R2.
-#   bash scripts/upload-lesson.sh 1 урок1.mp4 --remote
+#   bash scripts/upload-lesson.sh <id уроку> урок.mp4 --remote   (id видно в адмінці: "відео: lessons/<id>")
 #   bash scripts/upload-lesson.sh 1 урок1.mp4 --local    # для локальної перевірки
 set -euo pipefail
 n="$1"; src="$2"; where="${3:---local}"
-[[ "$n" =~ ^[0-9]+$ ]] || { echo "Номер уроку має бути числом"; exit 1; }
+[[ "$n" =~ ^[0-9]+$ ]] || { echo "id уроку має бути числом"; exit 1; }
 cd "$(dirname "$0")/.."
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 openssl rand 16 > "$tmp/enc.key"
