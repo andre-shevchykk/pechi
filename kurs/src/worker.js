@@ -1,13 +1,14 @@
-// Сайт курсу "Груба своїми руками" на Cloudflare Workers (безкоштовний тариф).
+// Сайт курсів "Садиба Анатолія" на Cloudflare Workers (безкоштовний тариф).
 // Сторінки віддає Workers Assets (папка public/), цей код обробляє /api/* і /media/*.
-// D1 (DB): учні й сесії. R2 (MEDIA): зашифровані HLS-уроки lessons/<n>/{index.m3u8,seg*.ts,enc.key}.
+// D1 (DB): курси, уроки, учні, доступи, сесії. R2 (MEDIA): зашифровані HLS-уроки lessons/<id уроку>/{index.m3u8,seg*.ts,enc.key}.
 
 import SCHEMA from '../schema.sql';
-import { PLANS, LESSONS, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
+import { PLANS, DEFAULT_COURSE, LESSONS, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
 
 const SESSION_TTL_S = 30 * 24 * 3600;
 const MEDIA_LINK_TTL_S = 4 * 3600;
 const DAY = 24 * 3600 * 1000;
+const STATUSES = ['draft', 'soon', 'open'];
 
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
@@ -16,15 +17,60 @@ const SEC = {
 };
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...SEC, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
 const text = (status, body) => new Response(body, { status, headers: { ...SEC, 'Content-Type': 'text/plain; charset=utf-8' } });
+const bad = msg => json(400, { error: msg });
 
 function cookie(token, maxAge) {
   return `sid=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
-function publicUser(u) {
-  return { email: u.email, name: u.name, plan: u.plan, planTitle: PLANS[u.plan]?.title, role: u.role, consultHoursLeft: u.consult_hours };
-}
 async function readJson(req) {
   try { return await req.json(); } catch { return {}; }
+}
+const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
+const price = v => (v === '' || v == null || isNaN(Number(v)) ? null : Math.max(0, Math.round(Number(v))));
+const validEmail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+
+// ---------- схема і перший курс ----------
+let cachedSecret = null, migrated = false;
+async function migrate(env) {
+  if (migrated) return;
+  const stmts = SCHEMA.replace(/--.*$/gm, '').split(';').map(x => x.trim()).filter(Boolean);
+  await env.DB.batch(stmts.map(q => env.DB.prepare(q)));
+  const any = await env.DB.prepare('SELECT 1 FROM courses LIMIT 1').first();
+  if (!any) {
+    const c = DEFAULT_COURSE;
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO courses (id, title, about, status, price_video, price_support, price_group, sort) VALUES (?, ?, ?, ?, ?, ?, ?, 0)')
+        .bind(c.id, c.title, c.about, c.status, c.price_video, c.price_support, c.price_group),
+      // id уроків 1..5 збігаються зі старими шляхами відео lessons/1..5
+      ...LESSONS.map(l => env.DB.prepare('INSERT OR IGNORE INTO lessons (id, course_id, num, title, about) VALUES (?, ?, ?, ?, ?)').bind(l.id, c.id, l.id, l.title, l.about)),
+      // старі учні з тарифом на рівні акаунта отримують доступ до першого курсу
+      env.DB.prepare("INSERT OR IGNORE INTO enrollments (user_id, course_id, plan, consult_hours, created_at) SELECT id, ?, plan, consult_hours, created_at FROM users WHERE role = 'student'").bind(c.id),
+    ]);
+  }
+  migrated = true;
+}
+async function ensureSecret(env) {
+  await migrate(env);
+  if (env.APP_SECRET) return env.APP_SECRET;
+  if (cachedSecret) return cachedSecret;
+  await env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('app_secret', ?)").bind(randomToken(32)).run();
+  const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'app_secret'").first();
+  return (cachedSecret = row.value);
+}
+
+// ---------- дані ----------
+async function allCourses(env, { withDrafts = false } = {}) {
+  const { results: courses } = await env.DB.prepare(`SELECT * FROM courses ${withDrafts ? '' : "WHERE status != 'draft'"} ORDER BY sort, title`).all();
+  const { results: lessons } = await env.DB.prepare('SELECT id, course_id, num, title, about, bunny_id FROM lessons ORDER BY course_id, num, id').all();
+  return courses.map(c => ({ ...c, lessons: lessons.filter(l => l.course_id === c.id).map(({ course_id, bunny_id, ...l }) => (withDrafts ? { ...l, bunny_id } : l)) }));
+}
+/** Чи може користувач дивитися урок. Повертає урок або null. */
+async function lessonAccess(env, user, lessonId) {
+  const lesson = await env.DB.prepare('SELECT * FROM lessons WHERE id = ?').bind(lessonId).first();
+  if (!lesson) return null;
+  if (user.role === 'admin') return lesson;
+  const e = await env.DB.prepare('SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ?').bind(user.id, lesson.course_id).first();
+  return e ? lesson : null;
 }
 
 /** {user} або {error} */
@@ -50,7 +96,7 @@ async function login(req, env) {
   await env.DB.prepare('INSERT INTO login_attempts (ip, ts) VALUES (?, ?)').bind(ip, now).run();
 
   const b = await readJson(req);
-  const email = String(b.email || '').trim().toLowerCase();
+  const email = str(b.email, 200).toLowerCase();
   const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
   if (!user) { await hashPassword(String(b.password || '')); return json(401, { error: 'bad_credentials' }); }
   const { hash } = await hashPassword(String(b.password || ''), user.salt);
@@ -71,112 +117,188 @@ async function login(req, env) {
   await env.DB.prepare('UPDATE users SET session_token = ?, session_device = ?, session_ua = ?, session_created = ?, session_last = ? WHERE id = ?')
     .bind(token, deviceId, (req.headers.get('User-Agent') || '').slice(0, 200), now, now, user.id).run();
   await env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?').bind(ip).run();
-  return json(200, { user: publicUser(user) }, { 'Set-Cookie': cookie(token, SESSION_TTL_S) });
+  return json(200, { user: { email: user.email, role: user.role } }, { 'Set-Cookie': cookie(token, SESSION_TTL_S) });
 }
 
-async function createUser(env, { email, name = '', plan = 'video', role = 'student' }) {
-  email = String(email || '').trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Невірний email');
+async function enroll(env, userId, courseId, plan) {
   if (!PLANS[plan]) throw new Error('Невідомий тариф');
-  const exists = await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first();
-  if (exists) throw new Error('Такий email вже є');
-  const password = genPassword();
-  const { salt, hash } = await hashPassword(password);
-  const id = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO users (id, email, name, plan, role, salt, hash, consult_hours, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, email, String(name).slice(0, 100), plan, role, salt, hash, PLANS[plan].consultHours, Date.now()).run();
-  return { id, password };
+  const c = await env.DB.prepare('SELECT 1 FROM courses WHERE id = ?').bind(courseId).first();
+  if (!c) throw new Error('Невідомий курс');
+  await env.DB.prepare('INSERT INTO enrollments (user_id, course_id, plan, consult_hours, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, course_id) DO UPDATE SET plan = excluded.plan, consult_hours = excluded.consult_hours')
+    .bind(userId, courseId, plan, PLANS[plan].consultHours, Date.now()).run();
 }
 
-async function adminList(env) {
+async function adminUsers(env) {
   const { results } = await env.DB.prepare(`SELECT u.*, (SELECT COUNT(*) FROM device_switches d WHERE d.user_id = u.id AND d.ts > ?) AS sw FROM users u ORDER BY created_at DESC`).bind(Date.now() - 30 * DAY).all();
-  return results.map(u => ({ ...publicUser(u), id: u.id, blocked: !!u.blocked, deviceSwitches30d: u.sw,
-    device: u.session_token ? { ua: u.session_ua || '', lastSeen: u.session_last } : null }));
+  const { results: enr } = await env.DB.prepare('SELECT e.*, c.title AS course_title FROM enrollments e JOIN courses c ON c.id = e.course_id').all();
+  return results.map(u => ({
+    id: u.id, email: u.email, name: u.name, role: u.role, blocked: !!u.blocked, deviceSwitches30d: u.sw,
+    device: u.session_token ? { ua: u.session_ua || '', lastSeen: u.session_last } : null,
+    enrollments: enr.filter(e => e.user_id === u.id).map(e => ({ courseId: e.course_id, courseTitle: e.course_title, plan: e.plan, planTitle: PLANS[e.plan]?.title, consultHoursLeft: e.consult_hours })),
+  }));
+}
+
+async function handleAdmin(req, env, p) {
+  const m = (re) => p.match(re);
+  let r;
+  // --- учні ---
+  if (p === '/api/admin/users' && req.method === 'GET') return json(200, { users: await adminUsers(env) });
+  if (p === '/api/admin/users' && req.method === 'POST') {
+    // Додати учня на курс. Якщо учень уже є, лише відкрити йому ще один курс (пароль не змінюється).
+    const b = await readJson(req);
+    const email = str(b.email, 200).toLowerCase();
+    if (!validEmail(email)) return bad('Невірний email');
+    let user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+    let password;
+    if (!user) {
+      password = genPassword();
+      const { salt, hash } = await hashPassword(password);
+      user = { id: crypto.randomUUID() };
+      await env.DB.prepare("INSERT INTO users (id, email, name, plan, role, salt, hash, consult_hours, created_at) VALUES (?, ?, ?, 'video', 'student', ?, ?, 0, ?)")
+        .bind(user.id, email, str(b.name, 100), salt, hash, Date.now()).run();
+    }
+    try { await enroll(env, user.id, str(b.course, 50), str(b.plan, 20)); } catch (e) { return bad(e.message); }
+    return json(200, { user: { email }, password, existing: !password });
+  }
+  if ((r = m(/^\/api\/admin\/users\/([\w-]+)\/(unblock|reset-password)$/)) && req.method === 'POST') {
+    const [, id, action] = r;
+    if (!await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) return json(404, { error: 'not_found' });
+    if (action === 'unblock') {
+      await env.DB.batch([
+        env.DB.prepare('UPDATE users SET blocked = 0, session_token = NULL WHERE id = ?').bind(id),
+        env.DB.prepare('DELETE FROM device_switches WHERE user_id = ?').bind(id),
+      ]);
+      return json(200, { ok: true });
+    }
+    const password = genPassword();
+    const { salt, hash } = await hashPassword(password);
+    await env.DB.prepare('UPDATE users SET salt = ?, hash = ?, session_token = NULL WHERE id = ?').bind(salt, hash, id).run();
+    return json(200, { ok: true, password });
+  }
+  if ((r = m(/^\/api\/admin\/users\/([\w-]+)\/courses\/([\w-]+)$/))) {
+    const [, uid, cid] = r;
+    if (req.method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM enrollments WHERE user_id = ? AND course_id = ?').bind(uid, cid).run();
+      return json(200, { ok: true });
+    }
+    if (req.method === 'POST') {
+      const b = await readJson(req);
+      await env.DB.prepare('UPDATE enrollments SET consult_hours = ? WHERE user_id = ? AND course_id = ?')
+        .bind(Math.max(0, Math.floor(Number(b.hours) || 0)), uid, cid).run();
+      return json(200, { ok: true });
+    }
+  }
+  // --- курси й уроки ---
+  if (p === '/api/admin/courses' && req.method === 'GET') return json(200, { courses: await allCourses(env, { withDrafts: true }) });
+  if (p === '/api/admin/courses' && req.method === 'POST') {
+    const b = await readJson(req);
+    const id = str(b.id, 40).toLowerCase();
+    if (!/^[a-z0-9-]{2,40}$/.test(id)) return bad('Код курсу: латиниця, цифри, дефіс (напр. kamin)');
+    if (!str(b.title)) return bad('Вкажіть назву');
+    if (!STATUSES.includes(b.status || 'draft')) return bad('Невідомий статус');
+    await env.DB.prepare(`INSERT INTO courses (id, title, about, status, price_video, price_support, price_group, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET title = excluded.title, about = excluded.about, status = excluded.status, price_video = excluded.price_video, price_support = excluded.price_support, price_group = excluded.price_group, sort = excluded.sort`)
+      .bind(id, str(b.title, 200), str(b.about, 2000), b.status || 'draft', price(b.price_video), price(b.price_support), price(b.price_group), Math.round(Number(b.sort) || 0)).run();
+    return json(200, { ok: true });
+  }
+  if ((r = m(/^\/api\/admin\/courses\/([\w-]+)$/)) && req.method === 'DELETE') {
+    const id = r[1];
+    const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE course_id = ?').bind(id).first();
+    if (used.n > 0) return bad('На курсі є учні. Спершу заберіть у них доступ або зробіть курс чернеткою.');
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM lessons WHERE course_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM courses WHERE id = ?').bind(id),
+    ]);
+    return json(200, { ok: true });
+  }
+  if (p === '/api/admin/lessons' && req.method === 'POST') {
+    const b = await readJson(req);
+    if (!str(b.title)) return bad('Вкажіть назву уроку');
+    if (b.id) {
+      await env.DB.prepare('UPDATE lessons SET num = ?, title = ?, about = ?, bunny_id = ? WHERE id = ?')
+        .bind(Math.round(Number(b.num) || 0), str(b.title, 200), str(b.about, 2000), str(b.bunny_id, 100) || null, Number(b.id)).run();
+      return json(200, { ok: true, id: Number(b.id) });
+    }
+    const cid = str(b.course_id, 40);
+    if (!await env.DB.prepare('SELECT 1 FROM courses WHERE id = ?').bind(cid).first()) return bad('Невідомий курс');
+    const next = await env.DB.prepare('SELECT COALESCE(MAX(num), 0) + 1 AS n FROM lessons WHERE course_id = ?').bind(cid).first();
+    const res = await env.DB.prepare('INSERT INTO lessons (course_id, num, title, about) VALUES (?, ?, ?, ?)')
+      .bind(cid, Math.round(Number(b.num) || next.n), str(b.title, 200), str(b.about, 2000)).run();
+    return json(200, { ok: true, id: res.meta.last_row_id });
+  }
+  if ((r = m(/^\/api\/admin\/lessons\/(\d+)$/)) && req.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM lessons WHERE id = ?').bind(Number(r[1])).run();
+    return json(200, { ok: true });
+  }
+  return json(404, { error: 'not_found' });
 }
 
 async function handleApi(req, env, url) {
   const p = url.pathname;
-  if (p === '/api/plans') return json(200, { plans: PLANS, lessons: LESSONS });
+  if (p === '/api/plans' || p === '/api/catalog') {
+    const courses = (await allCourses(env)).map(({ sort, ...c }) => c);
+    return json(200, { plans: PLANS, courses });
+  }
   if (p === '/api/login' && req.method === 'POST') return login(req, env);
+  if (p === '/api/logout' && req.method === 'POST') {
+    const a = await authenticate(req, env);
+    if (a.user) await env.DB.prepare('UPDATE users SET session_token = NULL WHERE id = ?').bind(a.user.id).run();
+    return json(200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
+  }
   // Перший запуск: поки адміна немає, будь-хто з адресою сайту може створити його один раз.
   if (p === '/api/setup') {
     const admin = await env.DB.prepare("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").first();
     if (req.method === 'GET') return json(200, { needed: !admin });
     if (admin) return json(403, { error: 'already_done' });
     const b = await readJson(req);
-    const email = String(b.email || '').trim().toLowerCase();
+    const email = str(b.email, 200).toLowerCase();
     const password = String(b.password || '');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { error: 'Невірний email' });
-    if (password.length < 10) return json(400, { error: 'Пароль має бути не коротший за 10 символів' });
+    if (!validEmail(email)) return bad('Невірний email');
+    if (password.length < 10) return bad('Пароль має бути не коротший за 10 символів');
     const { salt, hash } = await hashPassword(password);
-    const id = crypto.randomUUID();
     await env.DB.prepare("INSERT INTO users (id, email, name, plan, role, salt, hash, consult_hours, created_at) SELECT ?, ?, 'Адмін', 'support', 'admin', ?, ?, 0, ? WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin')")
-      .bind(id, email, salt, hash, Date.now()).run();
+      .bind(crypto.randomUUID(), email, salt, hash, Date.now()).run();
     return json(200, { ok: true });
-  }
-  if (p === '/api/logout' && req.method === 'POST') {
-    const a = await authenticate(req, env);
-    if (a.user) await env.DB.prepare('UPDATE users SET session_token = NULL WHERE id = ?').bind(a.user.id).run();
-    return json(200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
   }
 
   const a = await authenticate(req, env);
   if (a.error) return json(401, { error: a.error });
   const user = a.user;
-  const plan = PLANS[user.plan];
 
-  if (p === '/api/me') return json(200, { user: publicUser(user), lessons: LESSONS.filter(l => plan.lessons.includes(l.id)) });
+  if (p === '/api/me') {
+    const courses = await allCourses(env, { withDrafts: user.role === 'admin' });
+    const { results: enr } = await env.DB.prepare('SELECT course_id, plan, consult_hours FROM enrollments WHERE user_id = ?').bind(user.id).all();
+    const mine = user.role === 'admin'
+      ? courses.map(c => ({ ...c, planTitle: 'Перегляд адміна', consultHoursLeft: 0 }))
+      : enr.map(e => {
+        const c = courses.find(x => x.id === e.course_id);
+        return c && { ...c, plan: e.plan, planTitle: PLANS[e.plan]?.title, consultHoursLeft: e.consult_hours };
+      }).filter(Boolean);
+    return json(200, {
+      user: { email: user.email, name: user.name, role: user.role },
+      courses: mine.map(({ sort, price_video, price_support, price_group, ...c }) => c),
+    });
+  }
   if (p === '/api/heartbeat' && req.method === 'POST') {
     await env.DB.prepare('UPDATE users SET session_last = ? WHERE id = ?').bind(Date.now(), user.id).run();
     return json(200, { ok: true });
   }
 
-  let m = p.match(/^\/api\/lessons\/(\d+)\/play$/);
+  const m = p.match(/^\/api\/lessons\/(\d+)\/play$/);
   if (m) {
-    const id = Number(m[1]);
-    if (!LESSONS.some(l => l.id === id) || !plan.lessons.includes(id)) return json(403, { error: 'no_access' });
-    const bunnyId = env[`BUNNY_VIDEO_${id}`];
-    if (env.BUNNY_LIBRARY_ID && env.BUNNY_TOKEN_KEY && bunnyId) {
-      return json(200, { kind: 'bunny', url: await bunnyEmbedUrl(env.BUNNY_LIBRARY_ID, bunnyId, env.BUNNY_TOKEN_KEY), watermark: user.email });
+    const lesson = await lessonAccess(env, user, Number(m[1]));
+    if (!lesson) return json(403, { error: 'no_access' });
+    if (env.BUNNY_LIBRARY_ID && env.BUNNY_TOKEN_KEY && lesson.bunny_id) {
+      return json(200, { kind: 'bunny', url: await bunnyEmbedUrl(env.BUNNY_LIBRARY_ID, lesson.bunny_id, env.BUNNY_TOKEN_KEY), watermark: user.email });
     }
-    const head = env.MEDIA && await env.MEDIA.head(`lessons/${id}/index.m3u8`);
+    const head = env.MEDIA && await env.MEDIA.head(`lessons/${lesson.id}/index.m3u8`);
     if (!head) return json(404, { error: 'no_video' });
-    return json(200, { kind: 'hls', url: await mediaUrl(env.APP_SECRET, user.session_token, id, 'index.m3u8', MEDIA_LINK_TTL_S), watermark: user.email });
+    return json(200, { kind: 'hls', url: await mediaUrl(env.APP_SECRET, user.session_token, lesson.id, 'index.m3u8', MEDIA_LINK_TTL_S), watermark: user.email });
   }
 
   if (p.startsWith('/api/admin/')) {
     if (user.role !== 'admin') return json(403, { error: 'forbidden' });
-    if (p === '/api/admin/users' && req.method === 'GET') return json(200, { users: await adminList(env) });
-    if (p === '/api/admin/users' && req.method === 'POST') {
-      const b = await readJson(req);
-      try {
-        const { password } = await createUser(env, b);
-        return json(200, { user: { email: String(b.email).trim().toLowerCase() }, password });
-      } catch (e) { return json(400, { error: e.message }); }
-    }
-    m = p.match(/^\/api\/admin\/users\/([\w-]+)\/(unblock|reset-password|hours)$/);
-    if (m && req.method === 'POST') {
-      const [, id, action] = m;
-      const u = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(id).first();
-      if (!u) return json(404, { error: 'not_found' });
-      let password;
-      if (action === 'unblock') {
-        await env.DB.batch([
-          env.DB.prepare('UPDATE users SET blocked = 0, session_token = NULL WHERE id = ?').bind(id),
-          env.DB.prepare('DELETE FROM device_switches WHERE user_id = ?').bind(id),
-        ]);
-      }
-      if (action === 'reset-password') {
-        password = genPassword();
-        const { salt, hash } = await hashPassword(password);
-        await env.DB.prepare('UPDATE users SET salt = ?, hash = ?, session_token = NULL WHERE id = ?').bind(salt, hash, id).run();
-      }
-      if (action === 'hours') {
-        const b = await readJson(req);
-        await env.DB.prepare('UPDATE users SET consult_hours = ? WHERE id = ?').bind(Math.max(0, Math.floor(Number(b.hours) || 0)), id).run();
-      }
-      return json(200, { ok: true, password });
-    }
+    return handleAdmin(req, env, p);
   }
   return json(404, { error: 'not_found' });
 }
@@ -188,7 +310,7 @@ async function handleMedia(req, env, url) {
   if (a.error) return json(401, { error: a.error });
   const user = a.user;
   const [, id, file] = m;
-  if (!PLANS[user.plan].lessons.includes(Number(id))) return text(403, 'no access');
+  if (!await lessonAccess(env, user, Number(id))) return text(403, 'no access');
   const exp = Number(url.searchParams.get('e'));
   const sig = url.searchParams.get('s') || '';
   if (!exp || exp < Date.now() / 1000 || !safeEqual(sig, await signMedia(env.APP_SECRET, user.session_token, id, file, exp))) {
@@ -206,33 +328,15 @@ async function handleMedia(req, env, url) {
   return new Response(obj.body, { headers });
 }
 
-// Секрет для підписів: з APP_SECRET або (якщо не задано) генерується один раз і зберігається в D1.
-// Таблиці створюються самі при першому запиті (CREATE TABLE IF NOT EXISTS).
-let cachedSecret = null, migrated = false;
-async function migrate(env) {
-  if (migrated) return;
-  const stmts = SCHEMA.replace(/--.*$/gm, '').split(';').map(x => x.trim()).filter(Boolean);
-  await env.DB.batch(stmts.map(q => env.DB.prepare(q)));
-  migrated = true;
-}
-async function ensureSecret(env) {
-  await migrate(env);
-  if (env.APP_SECRET) return env.APP_SECRET;
-  if (cachedSecret) return cachedSecret;
-  await env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('app_secret', ?)").bind(randomToken(32)).run();
-  const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'app_secret'").first();
-  return (cachedSecret = row.value);
-}
-
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
-      env = { ...env, APP_SECRET: await ensureSecret(env) };
-    }
     try {
-      if (url.pathname.startsWith('/api/')) return await handleApi(req, env, url);
-      if (url.pathname.startsWith('/media/')) return await handleMedia(req, env, url);
+      if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+        env = { ...env, APP_SECRET: await ensureSecret(env) };
+        if (url.pathname.startsWith('/api/')) return await handleApi(req, env, url);
+        return await handleMedia(req, env, url);
+      }
     } catch (e) {
       console.error(e);
       return json(500, { error: 'server' });

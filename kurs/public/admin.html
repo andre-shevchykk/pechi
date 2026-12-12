@@ -2,22 +2,35 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Адмінка курсу</title>
+<title>Адмінка курсів</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top"><b>🔥 Адмінка курсу</b><a href="/kurs">Курс</a><a href="#" id="out">Вийти</a></header>
+<header class="top"><b>🔥 Адмінка курсів</b><a href="/kurs">Курси</a><a href="#" id="out">Вийти</a></header>
 <main>
-  <h2>Додати учня після оплати</h2>
-  <form id="add" style="display:grid;grid-template-columns:2fr 2fr 2fr auto;gap:10px;align-items:end">
-    <div><label for="em">Email</label><input id="em" type="email" required></div>
-    <div><label for="nm">Імʼя</label><input id="nm"></div>
-    <div><label for="pl">Тариф</label><select id="pl"></select></div>
-    <button class="btn">Додати</button>
-  </form>
-  <p class="note" id="newpw" hidden></p>
-  <h2>Учні</h2>
-  <table><thead><tr><th>Email / імʼя</th><th>Тариф</th><th>Годин супроводу</th><th>Пристрій</th><th>Змін пристрою за 30 дн.</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  <div class="tabs"><button id="tStudents" aria-pressed="true">Учні</button><button id="tCourses" aria-pressed="false">Курси й уроки</button></div>
+
+  <section id="students">
+    <h2 style="margin-top:0">Відкрити курс учню після оплати</h2>
+    <form id="add" class="grid-form">
+      <div><label for="em">Email</label><input id="em" type="email" required></div>
+      <div><label for="nm">Імʼя</label><input id="nm"></div>
+      <div><label for="co">Курс</label><select id="co"></select></div>
+      <div><label for="pl">Тариф</label><select id="pl"></select></div>
+      <button class="btn">Відкрити доступ</button>
+    </form>
+    <p class="small">Якщо учень уже є, йому просто додасться ще один курс, пароль не зміниться.</p>
+    <p class="note" id="newpw" hidden></p>
+    <h2>Учні</h2>
+    <table><thead><tr><th>Учень</th><th>Курси і години супроводу</th><th>Пристрій</th><th>Змін пристрою (30 дн.)</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  </section>
+
+  <section id="courses" hidden>
+    <h2 style="margin-top:0">Новий курс</h2>
+    <div class="box" id="newCourse"></div>
+    <h2>Курси</h2>
+    <div id="clist"></div>
+  </section>
 </main>
 <script src="/common.js"></script>
 <script src="/admin.js"></script>

@@ -1,11 +1,14 @@
 // Спільна логіка без привʼязки до платформи (Web Crypto є і в Cloudflare Workers, і в Node 20+).
 
+// Тарифи однакові для всіх курсів; ціни свої в кожного курсу (таблиця courses).
 export const PLANS = {
-  video: { title: 'Відеокурс', lessons: [1, 2, 3, 4, 5], consultHours: 0 },
-  support: { title: 'Відеокурс + супровід майстра Анатолія', lessons: [1, 2, 3, 4, 5], consultHours: 5 },
-  group: { title: 'Мала група', lessons: [1, 2, 3, 4, 5], consultHours: 2 },
+  video: { title: 'Відеокурс', consultHours: 0 },
+  support: { title: 'Відеокурс + супровід майстра Анатолія', consultHours: 5 },
+  group: { title: 'Мала група', consultHours: 2 },
 };
 
+// Перший курс, який створюється в порожній базі.
+export const DEFAULT_COURSE = { id: 'grubka', title: 'Груба своїми руками', about: 'Від фундаменту до першої протопки: кладка грубки на справжньому обʼєкті.', status: 'open', price_video: 1490, price_support: 4900, price_group: 8900 };
 export const LESSONS = [
   { id: 1, title: 'Проєкт грубки і матеріали', about: 'Порядовка, розміри під кімнату, яка цегла і глина, скільки чого купити.' },
   { id: 2, title: 'Фундамент і перші ряди', about: 'Окремий фундамент, гідроізоляція, зольник, піддувальні дверцята.' },
