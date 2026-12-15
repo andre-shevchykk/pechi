@@ -144,7 +144,7 @@ function price(){
  if(st.m&&O[st.o][2]){const c=2500+500*st.m+750*(st.ch-1);lo+=c;hi+=c;L.push(`комин ${st.m} м: +${fmt(c)} грн`)}
  const r1=st.km*2*KM*d1,r2=st.km*2*KM*d2;lo+=r1;hi+=r2;if(st.km)L.push(`дорога: ${st.km} км × 2 × ${KM} грн × ${d1===d2?d1:d1+'–'+d2} дн. = ${fmt(r1)}${r1!==r2?'–'+fmt(r2):''} грн`);
  const days=d1===d2?d1:d1+'–'+d2,usd=v=>Math.round(v/RATE/10)*10;
- $('res').innerHTML=`<p class="big">${fmt(lo)} – ${fmt(hi)} грн</p><p class="usd">≈ ${usd(lo)} – ${usd(hi)} $</p><ul><li>${days} дн. роботи, ≈ ${usd(hi/d2)}–${usd(lo/d1)} $ за день (ціль ~250 $)</li>${L.map(l=>`<li>${l}</li>`).join('')}</ul>`;
+ $('res').innerHTML=`<p class="big">${fmt(lo)} – ${fmt(hi)} грн</p><p class="usd">≈ ${usd(lo)} – ${usd(hi)} $</p><ul><li>${days} дн. роботи, ≈ ${usd(Math.min(lo/d1,hi/d2))}–${usd(Math.max(lo/d1,hi/d2))} $ за день (ціль ~250 $)</li>${L.map(l=>`<li>${l}</li>`).join('')}</ul>`;
  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===f));
  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===st.km));
 }
