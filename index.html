@@ -114,7 +114,7 @@ const RATE=45, KM=10;
 const P=[[800*RATE,1000*RATE,3,4,'b'],[600*RATE,1000*RATE,3,4,'b'],[700*RATE,1100*RATE,3,4,'b'],[1100*RATE,1400*RATE,5,6,'b'],[1200*RATE,1500*RATE,6,7,'b'],[1150*RATE,1450*RATE,5,6,'b'],[18000,24000,2,3,'h'],[12000,16000,1,2,'h'],[10000,15000,1,2,'h'],[800*RATE,1000*RATE,4,4,'b'],[0,0,1,1,'h']];
 const F=[['Нічого, гола цегла'],['Стягнути клеєм'],['Проста розшивка (червона цегла)'],['Обліцовка, клінкер на прутиках']];
 // оздоблення: для 'h' — додаємо до ціни, для 'b' — множимо (база = проста розшивка)
-const FA={h:[[0,0],[5000,8000],['%',25],['%',40]],b:[['x',0.85],['x',0.9],['x',1],['x',1.45]]};
+const FA={h:[[0,0],[5000,8000],['%',25],['%',40]],b:[['x',0.85],['x',0.9],['x',1],['x',1.7]]};
 const CH={1:{cherv:65,cement:0.5,pisok:40},2:{cherv:100,cement:0.8,pisok:60},3:{cherv:135,cement:1.1,pisok:80}};
 const $=s=>document.getElementById(s);
 let st={o:0,m:5,ch:1,step:1,f:-1,km:20};
@@ -139,7 +139,7 @@ function build(){
 }
 const g=n=>Math.round(n/100)*100, fmt=n=>g(n).toLocaleString('uk-UA');
 function price(){
- const p=P[st.o],[d1,d2]=[p[2],p[3]];let lo=p[0],hi=p[1];const f=st.f<0?(p[4]==='h'?0:2):st.f;const a=FA[p[4]][f];const L=[];
+ const p=P[st.o];let lo=p[0],hi=p[1];const f=st.f<0?(p[4]==='h'?0:2):st.f;const dk=(p[4]==='b'&&f===3)?1.5:1,d1=Math.ceil(p[2]*dk),d2=Math.ceil(p[3]*dk);const a=FA[p[4]][f];const L=[];
  if(a[0]==='x'){lo*=a[1];hi*=a[1]}else if(a[0]==='%'){lo*=1+a[1]/100;hi*=1+a[1]/100}else{lo+=a[0];hi+=a[1];if(a[1])L.push(`клей: +${fmt(a[0])}–${fmt(a[1])} грн`)}
  if(st.m&&O[st.o][2]){const c=2500+500*st.m+750*(st.ch-1);lo+=c;hi+=c;L.push(`комин ${st.m} м: +${fmt(c)} грн`)}
  const r1=st.km*2*KM*d1,r2=st.km*2*KM*d2;lo+=r1;hi+=r2;if(st.km)L.push(`дорога: ${st.km} км × 2 × ${KM} грн × ${d1===d2?d1:d1+'–'+d2} дн. = ${fmt(r1)}${r1!==r2?'–'+fmt(r2):''} грн`);
