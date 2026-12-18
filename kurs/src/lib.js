@@ -3,12 +3,13 @@
 // Тарифи однакові для всіх курсів; ціни свої в кожного курсу (таблиця courses).
 export const PLANS = {
   video: { title: 'Відеокурс', consultHours: 0 },
-  support: { title: 'Відеокурс + супровід майстра Анатолія', consultHours: 5 },
-  group: { title: 'Мала група', consultHours: 2 },
+  // consultHours = кількість дзвінків з майстром (назва поля історична). Ключ group = тариф «Повний супровід».
+  support: { title: 'Відеокурс + супровід майстра Анатолія', consultHours: 4 },
+  group: { title: 'Повний супровід', consultHours: 10 },
 };
 
 // Перший курс, який створюється в порожній базі.
-export const DEFAULT_COURSE = { id: 'grubka', title: 'Грубка своїми руками', about: 'Повний процес будівництва грубки в хаті: від основи до першого вогню, а потім комин. Без скорочень, як на справжньому обʼєкті.', status: 'open', price_video: 1490, price_support: 4900, price_group: 8900 };
+export const DEFAULT_COURSE = { id: 'grubka', title: 'Грубка своїми руками', about: 'Повний процес будівництва грубки в хаті: від основи до першого вогню, а потім комин. Без скорочень, як на справжньому обʼєкті.', status: 'open', price_video: 149, price_support: 199, price_group: 249 };
 // Уроки = етапи з відео майстра Анатолія (повні версії, не скорочені для YouTube).
 export const LESSONS = [
   { id: 1, title: 'Матеріали й інструмент', about: 'Яка цегла й глина, який інструмент, скільки чого купити.' },
