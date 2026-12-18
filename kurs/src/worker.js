@@ -47,6 +47,22 @@ async function migrate(env) {
       env.DB.prepare("INSERT OR IGNORE INTO enrollments (user_id, course_id, plan, consult_hours, created_at) SELECT id, ?, plan, consult_hours, created_at FROM users WHERE role = 'student'").bind(c.id),
     ]);
   }
+  // Одноразове оновлення вмісту живої бази: нова назва, ціни в $ і 12 уроків за відео (лише якщо ще стоїть початкове наповнення).
+  const done = await env.DB.prepare("SELECT 1 FROM config WHERE key = 'content_v2'").first();
+  if (!done) {
+    const c = DEFAULT_COURSE;
+    const old = await env.DB.prepare("SELECT 1 FROM lessons WHERE course_id = ? AND id = 1 AND title = 'Проєкт грубки і матеріали'").bind(c.id).first();
+    const stmts2 = [];
+    if (old) {
+      stmts2.push(
+        env.DB.prepare('UPDATE courses SET title = ?, about = ?, price_video = ?, price_support = ?, price_group = ? WHERE id = ?').bind(c.title, c.about, c.price_video, c.price_support, c.price_group, c.id),
+        env.DB.prepare('DELETE FROM lessons WHERE course_id = ?').bind(c.id),
+        ...LESSONS.map(l => env.DB.prepare('INSERT INTO lessons (id, course_id, num, title, about) VALUES (?, ?, ?, ?, ?)').bind(l.id, c.id, l.id, l.title, l.about)),
+      );
+    }
+    stmts2.push(env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('content_v2', '1')"));
+    await env.DB.batch(stmts2);
+  }
   migrated = true;
 }
 async function ensureSecret(env) {
