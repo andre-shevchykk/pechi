@@ -76,7 +76,7 @@ function showExtra(course) {
   extra.textContent = '';
   if (course.consultHoursLeft > 0) {
     const n = document.createElement('p'); n.className = 'note';
-    n.textContent = `Супровід майстра Анатолія по курсу «${course.title}»: залишилось ${course.consultHoursLeft} год. Напишіть у Viber, щоб домовитись про дзвінок, і надішліть фото кладки.`;
+    n.textContent = `Супровід майстра Анатолія по курсу «${course.title}»: залишилось дзвінків: ${course.consultHoursLeft}. Напишіть у Viber, щоб домовитись про час: дзвінки за попереднім записом, у вільні години майстра. Фото кладки покажете під час дзвінка.`;
     extra.append(n);
   }
 }

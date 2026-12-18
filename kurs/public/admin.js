@@ -21,7 +21,7 @@ async function loadUsers() {
     for (const e of u.enrollments) {
       const row = el('div', null, 'row');
       row.append(el('span', `${e.courseTitle} · ${e.planTitle}`, 'pill'));
-      const h = input(e.consultHoursLeft, { type: 'number' }); h.min = 0; h.style.width = '70px'; h.title = 'Години супроводу';
+      const h = input(e.consultHoursLeft, { type: 'number' }); h.min = 0; h.style.width = '70px'; h.title = 'Залишилось дзвінків';
       h.onchange = () => api(`/api/admin/users/${u.id}/courses/${e.courseId}`, { hours: h.value }).catch(fail);
       row.append(h, el('span', 'год', 'small'), btn('✕', () => { if (confirm(`Забрати курс «${e.courseTitle}» у ${u.email}?`)) fetch(`/api/admin/users/${u.id}/courses/${e.courseId}`, { method: 'DELETE' }).then(loadUsers); }));
       c2.append(row);
@@ -57,7 +57,7 @@ function courseForm(c, isNew) {
   const sort = input(c.sort ?? 0, { type: 'number' });
   const about = input(c.about, { tag: 'textarea', ph: 'Короткий опис для сторінки курсу' });
   f.append(labeled('Код (латиницею)', id), labeled('Назва', title), labeled('Статус', status),
-    labeled(`Ціна «${plans.video.title}», грн`, pv), labeled('Ціна з супроводом, грн', ps), labeled('Ціна «Мала група», грн', pg), labeled('Порядок', sort));
+    labeled(`Ціна «${plans.video.title}», $`, pv), labeled('Ціна з супроводом, $', ps), labeled('Ціна «Повний супровід», $', pg), labeled('Порядок', sort));
   const ab = labeled('Опис', about); ab.style.gridColumn = '1/-1'; f.append(ab);
   const save = btn(isNew ? 'Створити курс' : 'Зберегти курс', async () => {
     try {
