@@ -23,9 +23,13 @@ fetch('/api/catalog').then(r => r.json()).then(d => {
     if (c.status === 'soon') sec.append(el('span', 'tag', 'Скоро'));
     if (c.about) sec.append(el('p', 'lead', c.about));
     if (c.lessons.length) {
-      const ol = el('ol', 'lessons');
-      for (const l of c.lessons) { const li = el('li'); li.append(el('b', null, `Урок ${l.num}. ${l.title}`), l.about || ''); ol.append(li); }
-      sec.append(ol);
+      const box2 = el('div', 'lessons');
+      for (const l of c.lessons) {
+        const d2 = el('details', 'lesson');
+        d2.append(el('summary', null, `Урок ${l.num}. ${l.title}`), el('p', null, l.about || 'Повне відео без скорочень.'));
+        box2.append(d2);
+      }
+      sec.append(box2);
     }
     if (c.status === 'open') {
       const plans = el('div', 'plans');

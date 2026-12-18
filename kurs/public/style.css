@@ -65,3 +65,11 @@ textarea{width:100%;font:inherit;padding:10px;border:2px solid var(--line);borde
 .bigbtn b{display:block;font-size:28px;line-height:1.15;margin-bottom:6px}
 .bigbtn span{font-size:18px;opacity:.92}
 .bigbtn:active{opacity:.85}
+
+.lessons{margin:14px 0}
+details.lesson{background:#fff;border:1px solid #e4d8cc;border-radius:12px;margin:8px 0}
+details.lesson summary{cursor:pointer;padding:14px 16px;font-size:19px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details.lesson summary::-webkit-details-marker{display:none}
+details.lesson summary::after{content:'▾';color:var(--brick);font-size:22px;transition:transform .2s}
+details.lesson[open] summary::after{transform:rotate(180deg)}
+details.lesson p{margin:0;padding:0 16px 16px;font-size:18px;color:var(--mut)}
