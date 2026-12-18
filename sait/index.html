@@ -99,10 +99,22 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 .bar .btn{flex:1;min-height:54px;padding:0 10px}
 @media(min-width:900px){.bar{display:none}body{padding-bottom:0}}
 :focus-visible{outline:3px solid var(--fire);outline-offset:3px}
+.promo{display:block;height:76px;overflow:hidden;background:linear-gradient(90deg,#ff7a2f,#ffb347,#ff7a2f);color:#1b0f08;text-decoration:none;font-weight:800;font-size:22px;letter-spacing:.02em;display:flex;align-items:center;position:relative}
+.promo:hover{filter:brightness(1.06)}
+.track{display:flex;width:max-content;animation:mq 38s linear infinite}
+.track span{flex:none;padding-right:60px;white-space:nowrap;display:flex;align-items:center;gap:12px}.pe{width:30px;height:30px;flex:none}
+.promo:hover .track{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.track{animation:none}}
+.emb{width:34px;height:34px;vertical-align:-5px;margin-right:10px;color:var(--fire)}
+.toast{position:fixed;left:14px;right:14px;bottom:90px;z-index:9;background:#fff;color:#1d1916;border-radius:12px;padding:14px 16px;font-weight:700;box-shadow:0 4px 20px #0007;display:none;text-align:center}
 </style>
 </head>
 <body>
 
+<a class="promo" href="#kurs" aria-label="Відеокурс від Анатолія з повним супроводом">
+ <div class="track"><span><svg class="pe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 21V8h16v13z"/><path d="M10 8V3h4v5"/><path d="M8 21v-6h8v6"/></svg> ВІДЕОКУРС ВІД АНАТОЛІЯ З ПОВНИМ СУПРОВОДОМ · 12 ВІДЕОУРОКІВ · СКЛАДІТЬ ГРУБКУ САМІ · ДИВИТИСЬ КУРС ›</span><span aria-hidden="true"><svg class="pe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 21V8h16v13z"/><path d="M10 8V3h4v5"/><path d="M8 21v-6h8v6"/></svg> ВІДЕОКУРС ВІД АНАТОЛІЯ З ПОВНИМ СУПРОВОДОМ · 12 ВІДЕОУРОКІВ · СКЛАДІТЬ ГРУБКУ САМІ · ДИВИТИСЬ КУРС ›</span></div>
+</a>
 <header class="hero">
  <div class="w">
   <div class="top"><a href="tel:+380678014880">067 801 48 80</a></div>
@@ -176,10 +188,10 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 <section class="course" id="kurs">
  <div class="w">
   <div>
-   <h2>Хочете скласти грубу сам?</h2>
-   <p style="font-size:20px;color:#d9cbc0;margin:0">Відеокурс від Анатолія: як скласти грубу від фундаменту до першої топки. Для тих, хто вміє тримати кельму.</p>
+   <h2><svg class="emb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V8h16v13z"/><path d="M10 8V3h4v5"/><path d="M8 21v-6h8v6"/></svg>Хочете скласти грубку самі?</h2>
+   <p style="font-size:20px;color:#d9cbc0;margin:0">Відеокурс від Анатолія: як скласти грубку від основи до комина. Для тих, хто вміє тримати кельму.</p>
    <ul>
-    <li>5 відеоуроків, можна дивитися з телефону</li>
+    <li>12 відеоуроків, можна дивитися з телефону</li>
     <li>Список матеріалів з кількістю</li>
     <li>Є різні тарифи, зокрема з супроводом майстра</li>
    </ul>
@@ -207,6 +219,7 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 
 <footer>Пічник Анатолій · Нововолинськ · 067 801 48 80</footer>
 
+<div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar">
  <a class="btn call" href="tel:+380678014880">Подзвонити</a>
  <a class="btn vib" href="viber://chat?number=%2B380678014880">Viber</a>
@@ -235,13 +248,14 @@ const btn=k=>`<a class="btn ${B[k][0]}" href="${B[k][1]}">${I[k]}${B[k][2]}</a>`
 heroActs.innerHTML=['call','vib','fb'].map(btn).join('');
 endActs.innerHTML=['call','vib','yt','fb'].map(btn).join('').replace('Наші роботи у Facebook','Facebook');
 fbMore.href=FB;
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 
 const S=[
  ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',['Груба з плитою','Груба з плитою, кухня','Груба з лежанкою']],
- ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка ще й тримає тепло, а з плитою на ній можна і зварити.',['Камін','Каміногрубка','Каміногрубка з плитою']],
+ ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка або камінна грубка з великою топкою, в якій за потреби можна ще й зварити їсти.',['Камін','Каміногрубка','Каміногрубка з плитою']],
  ['Барбекю-комплекси','Мангал, плита, піч, коптильня або сушка в одному комплексі на подвірʼї.',['Барбекю','Барбекю + плита','Барбекю + піч + плита + коптильня']],
- ['Печі','Печі для обігріву й для приготування їжі, під ваш будинок.',['Піч з плитою','Піч','Піч для хліба']],
- ['Димоходи','Цегляні комини з правильним перерізом і висотою над дахом.',['Комин над дахом','Комин','Комин з оголовком']]
+ ['Печі','Печі для приготування їжі під ваш обʼєкт.',['Піч з плитою','Піч','Піч для хліба']],
+ ['Димоходи','Цегляні димоходи, за потреби сендвіч-труби.',['Комин над дахом','Комин','Комин з оголовком']]
 ];
 const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l8-6 8 6v12z"/><path d="M9 21v-6h6v6"/></svg>';
 srv.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"${SHOW.works?'':' style="cursor:default"'}>${ic}<h3>${s[0]}</h3><p>${s[1]}</p>${SHOW.works?'<span class="more">Дивитись фото ›</span>':''}</button>`).join('');
