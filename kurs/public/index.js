@@ -7,6 +7,15 @@ const FEATURES = {
 };
 fetch('/api/catalog').then(r => r.json()).then(d => {
   const box = document.getElementById('courses'), chips = document.getElementById('chips');
+  const shown = d.courses.filter(c => c.status !== 'draft');
+  // Курсів небагато: замість «чіпів» — одна/кілька великих кнопок курсу вгорі.
+  const big = document.getElementById('bigcta');
+  for (const c of shown.filter(c => c.status === 'open')) {
+    const a = el('a', 'bigbtn'); a.href = '#c-' + c.id;
+    a.append(el('b', null, c.title), el('span', null, c.about || 'Дивитися програму'));
+    big.append(a);
+  }
+  if (shown.length < 2) chips.hidden = true;
   for (const c of d.courses) {
     const a = el('a', 'chip', c.status === 'soon' ? `${c.title} · скоро` : c.title); a.href = '#c-' + c.id; chips.append(a);
     const sec = el('section', 'course'); sec.id = 'c-' + c.id;
