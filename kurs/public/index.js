@@ -10,7 +10,8 @@ fetch('/api/catalog').then(r => r.json()).then(d => {
   const shown = d.courses.filter(c => c.status !== 'draft');
   // Курсів небагато: замість «чіпів» — одна/кілька великих кнопок курсу вгорі.
   const big = document.getElementById('bigcta');
-  for (const c of shown.filter(c => c.status === 'open')) {
+  // Один курс: кнопки зверху не потрібні (курс одразу нижче). Кілька курсів: великі кнопки-переходи.
+  for (const c of shown.length > 1 ? shown.filter(c => c.status === 'open') : []) {
     const a = el('a', 'bigbtn'); a.href = '#c-' + c.id;
     a.append(el('b', null, c.title), el('span', null, c.about || 'Дивитися програму'));
     big.append(a);
