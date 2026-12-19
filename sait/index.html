@@ -73,8 +73,18 @@ section{padding:64px 0}
 .gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:18px;padding-bottom:8px}
 .ph{flex:0 0 min(80%,360px);aspect-ratio:3/4;scroll-snap-align:start;border-radius:16px;background:repeating-linear-gradient(0deg,var(--card) 0 26px,light-dark(#e6ddd5,#2f2520) 26px 29px);display:flex;align-items:flex-end;padding:16px;font-weight:700;overflow:hidden;position:relative}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ph{cursor:zoom-in}
-.lb{position:fixed;inset:0;z-index:60;background:#000e;display:none;align-items:center;justify-content:center}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(3,1fr);gap:16px}}
+.tile{position:relative;border:0;padding:0;border-radius:16px;overflow:hidden;aspect-ratio:4/3;cursor:pointer;background:var(--card);text-align:left;color:#fff;font-family:inherit}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000d 0,#0000 62%)}
+.tile b{position:absolute;left:12px;right:12px;bottom:26px;z-index:1;font-size:17px;line-height:1.15;font-weight:700}
+.tile span{position:absolute;left:12px;bottom:9px;z-index:1;font-size:14px;color:#ffd9b8}
+.lb .t{position:absolute;top:0;left:0;right:0;padding:16px 76px 10px 16px;color:#fff;font-weight:700;font-size:19px;background:linear-gradient(180deg,#000b,#0000)}
+.lb .th{position:absolute;bottom:38px;left:0;right:0;display:flex;gap:6px;justify-content:center;padding:0 8px;overflow-x:auto}
+.lb .th img{width:52px;height:52px;max-width:none;max-height:none;object-fit:cover;border-radius:8px;opacity:.5;cursor:pointer}
+.lb .th img.on{opacity:1;outline:2px solid var(--fire)}
+.lb{position:fixed;inset:0;z-index:60;background:#0b0907;display:none;align-items:center;justify-content:center}
 .lb.on{display:flex}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 .lb button{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px;cursor:pointer}
@@ -192,7 +202,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
  <div class="w">
   <div>
    <h2>Хто ми</h2>
-   <p>Анатолій родом з Полісся. Там він навчився класти печі, а досвід набирав уже на Волині. Понад 40 років стажу.</p>
+   <p><b>Майстер Анатолій</b>, родом з Полісся. Там він навчився класти печі, а досвід набирав уже на Волині. Понад 40 років стажу.</p>
    <p>Зараз працюємо разом із сином.</p>
   </div>
   <ul>
@@ -214,13 +224,10 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 <section id="roboty" style="padding-top:0" hidden>
  <div class="w">
   <h2>Наші роботи</h2>
-  <div class="tabs" id="tabs" role="tablist"></div>
-  <div class="gal" id="gal" tabindex="0"></div>
-  <div class="gfoot">
-   <div class="gnav"><button id="pv" aria-label="Попереднє фото">‹</button><button id="nx" aria-label="Наступне фото">›</button></div>
-   <a class="btn fb" id="fbMore">Більше робіт у Facebook</a>
-  </div>
-   </div>
+  <p style="color:var(--mute);margin:6px 0 0">Оберіть тип, відкриється добірка фото. Гортайте пальцем.</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="gfoot"><a class="btn fb" id="fbMore">Більше робіт у Facebook</a></div>
+ </div>
 </section>
 
 
@@ -245,7 +252,8 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 
 <div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar" id="endBar"></nav>
-<div class="lb" id="lb"><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><button class="r" aria-label="Далі">›</button><div class="c" id="lbc"></div></div>
+<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div></div>
+</div>
 
 <script>
 {
@@ -276,13 +284,12 @@ addEventListener('scroll',chk,{passive:true});chk();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 
 const S=[
- ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',1],
+ ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',2],
  ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка або камінна грубка з великою топкою, в якій за потреби можна ще й зварити їсти.',1],
  ['Барбекю-комплекси','Мангал, плита, піч, коптильня або сушка в одному комплексі на подвірʼї.',0],
  ['Печі','Печі для приготування їжі під ваш обʼєкт.',3],
  ['Димоходи','Цегляні димоходи, за потреби сендвіч-труби.',5]
 ];
-S[0][2]=2;
 /* вкладки «Наших робіт»: назва, префікс файлів, кількість фото */
 const W=[
  ['Барбекю-комплекси','bbq',6],
@@ -295,30 +302,22 @@ const W=[
 const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l8-6 8 6v12z"/><path d="M9 21v-6h6v6"/></svg>';
 srv.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"${SHOW.works?'':' style="cursor:default"'}>${ic}<h3>${s[0]}</h3><p>${s[1]}</p>${SHOW.works?'<span class="more">Дивитись фото ›</span>':''}</button>`).join('');
 
-let cur=0,ph=[];
-const show=i=>{cur=i;const w=W[i];
- tabs.innerHTML=W.map((x,j)=>`<button role="tab" aria-selected="${j===i}" class="${j===i?'on':''}" data-i="${j}">${x[0]}</button>`).join('');
- ph=Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`);
- gal.innerHTML=ph.map((p,k)=>`<div class="ph" data-k="${k}"><img src="${p}.jpg" alt="${w[0]}, фото ${k+1}" loading="${k<2?'eager':'lazy'}" decoding="async"></div>`).join('');
- gal.scrollTo({left:0});
-};
-show(0);
-let li=0;
-const lbShow=k=>{li=(k+ph.length)%ph.length;lbi.src=ph[li]+'-big.jpg';lbc.textContent=(li+1)+' / '+ph.length};
-gal.addEventListener('click',e=>{const d=e.target.closest('.ph');if(!d)return;lbShow(+d.dataset.k);lb.classList.add('on')});
-lb.onclick=e=>{if(e.target.classList.contains('l'))lbShow(li-1);else if(e.target.classList.contains('r'))lbShow(li+1);else lb.classList.remove('on')};
+let ph=[],li=0,cat=0;
+tiles.innerHTML=W.map((w,i)=>`<button class="tile" data-i="${i}"><img src="img/${w[1]}-1.jpg" alt="${w[0]}" loading="lazy" decoding="async"><b>${w[0]}</b><span>${w[2]} фото ›</span></button>`).join('');
+const lbShow=k=>{li=(k+ph.length)%ph.length;lbi.src=ph[li]+'-big.jpg';lbc.textContent=(li+1)+' / '+ph.length;
+ [...lbth.children].forEach((t,j)=>t.classList.toggle('on',j===li));lbth.children[li]?.scrollIntoView({inline:'center',block:'nearest'})};
+const openCat=i=>{cat=i;const w=W[i];ph=Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`);lbt.textContent=w[0];
+ lbth.innerHTML=ph.map((p,k)=>`<img src="${p}.jpg" data-k="${k}" alt="">`).join('');lbShow(0);lb.classList.add('on')};
+tiles.onclick=e=>{const b=e.target.closest('.tile');if(b)openCat(+b.dataset.i)};
+lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else lb.classList.remove('on')};
 let tx=0;lb.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
 lb.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)lbShow(li+(d<0?1:-1))});
 addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight')lbShow(li+1);if(e.key==='ArrowLeft')lbShow(li-1)});
-tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
-srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;show(S[+b.dataset.i][2]);roboty.scrollIntoView({behavior:'smooth'})};
-const go=d=>gal.scrollBy({left:d*gal.clientWidth*.8,behavior:'smooth'});
-pv.onclick=()=>go(-1);nx.onclick=()=>go(1);
-gal.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)};
+srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;openCat(S[+b.dataset.i][2])};
 
 const P=[
  ['Дзвінок','Скажемо, чи це реально, і орієнтовну ціну.',''],
- ['Замір','Дивимось фундамент і де буде димохід.','Якщо далеко, можна обговорити по фото чи відео.'],
+ ['Замір','Приїжджаємо на місце: дивимось основу під піч, висоту до даху і де пройде димохід.','Якщо далеко, проконсультуємо за фото й відео: надішліть знімки приміщення й розміри, скажемо, що можна зробити, і назвемо орієнтовну ціну.'],
  ['Кошторис','Даємо список матеріалів з кількістю і ціну роботи.',''],
  ['Кладка','Кладемо самі, у швидкі терміни.',''],
  ['Перша топка','Топимо разом і перевіряємо тягу.','']
