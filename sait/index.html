@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;--soot:#13110d;--brick:#a8432b;--fire:#ff7a2f;--bg:light-dark(#fff,#17120f);--ink:light-dark(#1d1916,#f3ece6);--mute:light-dark(#5c534d,#b9aea6);--card:light-dark(#f5f1ed,#231c18);--line:light-dark(#ddd3cb,#3a2f29)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;padding-top:40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;padding-top:40px;padding-bottom:0}
 h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em}
 h2{font-size:clamp(30px,5vw,44px)}
 h3{font-size:22px;font-weight:700}
@@ -94,9 +94,9 @@ details p{margin:10px 0 0;color:var(--mute)}
 .contact{text-align:center}
 .contact .big{font-size:clamp(34px,7vw,56px);font-weight:800;text-decoration:none;display:block;margin:10px 0 20px}
 .contact .acts{justify-content:center}
-footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
+footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 :focus-visible{outline:3px solid var(--fire);outline-offset:3px}
-.promo{position:fixed;top:0;left:0;right:0;z-index:30;height:40px;overflow:hidden;background:linear-gradient(90deg,#ff7a2f,#ffb347,#ff7a2f);color:#1b0f08;text-decoration:none;font-weight:800;font-size:16px;letter-spacing:.02em;display:flex;align-items:center;position:relative}
+.promo{position:fixed;top:0;left:0;right:0;z-index:30;height:40px;overflow:hidden;background:linear-gradient(90deg,#ff7a2f,#ffb347,#ff7a2f);color:#1b0f08;text-decoration:none;font-weight:800;font-size:16px;letter-spacing:.02em;display:flex;align-items:center}
 .promo:hover{filter:brightness(1.06)}
 .track{display:flex;width:max-content;animation:mq 16s linear infinite}
 .track span{flex:none;padding-right:48px;white-space:nowrap;display:flex;align-items:center;gap:12px}.pe{width:22px;height:22px;flex:none}
@@ -113,13 +113,13 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 .ccard .cc2{display:block;font-weight:500;font-size:15px;margin-top:2px}
 .tar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:22px 0}
 .tar div{background:#ffffff14;border-radius:14px;padding:16px}
-.tar b{display:block;font-size:20px}.tar span{color:#d9cbc0;font-size:16px}
-.tar .top{outline:2px solid var(--fire)}
-.bar{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:10px;padding:8px;background:#13110dee;border-radius:18px;box-shadow:0 6px 24px #0008;z-index:25;transform:translateY(150%);transition:transform .35s ease}
-.bar.on{transform:none}
-.bar .btn{flex:1;min-height:52px;padding:0 10px}
-@media(min-width:900px){.bar{left:auto;right:20px;width:380px}}
+.tar b{display:block;font-size:20px}.pr{display:block;font-style:normal;font-weight:800;font-size:34px;line-height:1.2;color:var(--fire)}.tar span{color:#d9cbc0;font-size:16px}
+.tar .hit{outline:2px solid var(--fire)}
 @media(prefers-reduced-motion:reduce){.bar{transition:none}}
+.bar{position:fixed;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#13110df2;border-radius:18px;box-shadow:0 6px 24px #000a;z-index:25;transform:translateY(160%);transition:transform .35s ease}
+.bar.on{transform:none}
+.bar .btn{min-height:50px;padding:0 8px;font-size:17px}
+@media(min-width:900px){.bar{left:auto;right:20px;width:420px}}
 </style>
 </head>
 <body>
@@ -166,9 +166,9 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
     <li>Можна спитати майстра, якщо щось не виходить</li>
    </ul>
    <div class="tar">
-    <div><b>Відеокурс</b><span>12 уроків, від $149</span></div>
-    <div class="top"><b>Курс + супровід</b><span>дзвінки з майстром, $199</span></div>
-    <div><b>Повний супровід</b><span>до 10 дзвінків і розбір фото, $249</span></div>
+    <div><b>Відеокурс</b><i class="pr">$149</i><span>12 відеоуроків</span></div>
+    <div class="hit"><b>Курс + супровід</b><i class="pr">$199</i><span>4 дзвінки з майстром</span></div>
+    <div><b>Повний супровід</b><i class="pr">$249</i><span>до 10 дзвінків і розбір фото</span></div>
    </div>
    <a class="btn call" href="https://kurs-grubka.10shevchykmm.workers.dev">Дивитись курс і тарифи</a>
   </div>
@@ -230,7 +230,7 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
   <h2>Розкажіть, що хочете збудувати</h2>
   <p style="color:var(--mute);max-width:36em;margin:0 auto">Нововолинськ, Володимир, Іваничі, Луцьк, Ковель і вся Волинь. Також працюємо у Львівській області.</p>
   <a class="big" href="tel:+380678014880">067 801 48 80</a>
-  <div class="acts" id="endActs"></div>
+  
  </div>
 </section>
 </main>
@@ -238,10 +238,7 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 <footer>Пічник Анатолій · Нововолинськ · 067 801 48 80</footer>
 
 <div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
-<nav class="bar">
- <a class="btn call" href="tel:+380678014880">Подзвонити</a>
- <a class="btn vib" href="viber://chat?number=%2B380678014880">Viber</a>
-</nav>
+<nav class="bar" id="endBar"></nav>
 
 <script>
 {
@@ -264,9 +261,10 @@ const B={
 };
 const btn=k=>`<a class="btn ${B[k][0]}" href="${B[k][1]}">${I[k]}${B[k][2]}</a>`;
 hFb.href=FB;hFb.innerHTML=I.fb+'Наші роботи';hYt.href=YT;hYt.innerHTML=I.yt+'YouTube';
-endActs.innerHTML=['call','vib','yt','fb'].map(btn).join('').replace('Наші роботи у Facebook','Facebook');
+
 fbMore.href=FB;
-const bar=document.querySelector('.bar');const chk=()=>bar.classList.toggle('on',scrollY>innerHeight*0.9);
+endBar.innerHTML=['<a class="btn call" href="tel:+380678014880">'+I.call+'Подзвонити</a>','<a class="btn vib" href="viber://chat?number=%2B380678014880">'+I.vib+'Viber</a>','<a class="btn fb" href="'+FB+'">'+I.fb+'Наші роботи ›</a>',btn('yt')].join('');
+const chk=()=>endBar.classList.toggle('on',scrollY+innerHeight>=document.documentElement.scrollHeight-40);
 addEventListener('scroll',chk,{passive:true});chk();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 
