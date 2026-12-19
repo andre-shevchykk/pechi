@@ -78,3 +78,4 @@ header.top img.logo{width:44px;height:44px;border-radius:50%;flex:none;display:b
 header.top b{display:flex;align-items:center;gap:10px}
 .chips[hidden]{display:none}
 header.top b{font-size:17px}
+.bigcta:empty{display:none}
