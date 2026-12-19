@@ -73,3 +73,9 @@ details.lesson summary::-webkit-details-marker{display:none}
 details.lesson summary::after{content:'▾';color:var(--brick);font-size:22px;transition:transform .2s}
 details.lesson[open] summary::after{transform:rotate(180deg)}
 details.lesson p{margin:0;padding:0 16px 16px;font-size:18px;color:var(--mut)}
+
+header.top img.logo{width:44px;height:44px;border-radius:50%;flex:none;display:block}
+header.top b{display:flex;align-items:center;gap:10px}
+.chips[hidden]{display:none}
+header.top b{font-size:17px}
+.bigcta:empty{display:none}
