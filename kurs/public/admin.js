@@ -105,11 +105,26 @@ async function loadCourses() {
 
 // ---------- вкладки ----------
 function tab(which) {
-  document.getElementById('students').hidden = which !== 'students';
-  document.getElementById('courses').hidden = which !== 'courses';
-  tStudents.setAttribute('aria-pressed', which === 'students'); tCourses.setAttribute('aria-pressed', which === 'courses');
+  for (const k of ['students', 'courses', 'stats']) document.getElementById(k).hidden = which !== k;
+  tStudents.setAttribute('aria-pressed', which === 'students'); tCourses.setAttribute('aria-pressed', which === 'courses'); tStats.setAttribute('aria-pressed', which === 'stats');
+  if (which === 'stats') loadStats().catch(fail);
 }
-tStudents.onclick = () => tab('students'); tCourses.onclick = () => tab('courses');
+tStudents.onclick = () => tab('students'); tCourses.onclick = () => tab('courses'); tStats.onclick = () => tab('stats');
+
+const STAT_COLS = [['view', 'Візити'], ['view_new', 'Унікальні'], ['lesson_open', 'Відкрито уроків'], ['buy_video', 'Купити: відеокурс'], ['buy_support', 'Купити: +супровід'], ['buy_group', 'Купити: повний'], ['login_ok', 'Входи учнів']];
+async function loadStats() {
+  const { rows } = await api('/api/admin/stats?days=30');
+  const days = [...new Set(rows.map(r => r.day))].sort().reverse();
+  const get = (d, n) => rows.find(r => r.day === d && r.name === n)?.n || 0;
+  const tot = n => rows.filter(r => r.name === n).reduce((s, r) => s + r.n, 0);
+  statTot.replaceChildren(); const p = document.createElement('p'); p.className = 'note';
+  p.textContent = STAT_COLS.map(([n, t]) => `${t}: ${tot(n)}`).join(' · '); statTot.append(p);
+  statHead.replaceChildren(); const hr = document.createElement('tr');
+  for (const t of ['День', ...STAT_COLS.map(c => c[1])]) { const th = document.createElement('th'); th.textContent = t; hr.append(th); }
+  statHead.append(hr); statBody.replaceChildren();
+  for (const d of days) { const tr = document.createElement('tr'); for (const v of [d, ...STAT_COLS.map(([n]) => get(d, n))]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); } statBody.append(tr); }
+  if (!days.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 8; td.textContent = 'Поки немає даних.'; tr.append(td); statBody.append(tr); }
+}
 
 api('/api/catalog').then(d => {
   plans = d.plans;

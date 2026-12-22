@@ -5,6 +5,10 @@ const FEATURES = {
   support: ['Все з тарифу «Відеокурс»', '4 дзвінки з майстром Анатолієм до 20 хвилин (відеодзвінок або Viber)', 'Розбір проєкту під вашу кімнату', 'Дзвінки за попереднім записом, у вільні години майстра', 'Пакет дзвінків діє 12 місяців'],
   group: ['Все з тарифу «Відеокурс + супровід»', 'До 10 дзвінків з майстром до 20 хвилин', 'Пріоритетний запис на дзвінки', 'Фото-звіт: надсилайте фото кладки, Анатолій розбере їх на дзвінку', 'Пакет дзвінків діє 12 місяців'],
 };
+// Статистика: лише лічильники, без особистих даних. view_new: перший візит цього браузера за добу.
+const track = name => { try { navigator.sendBeacon('/api/track', new Blob([JSON.stringify({ name })], { type: 'application/json' })); } catch {} };
+track('view');
+try { const d = new Date().toISOString().slice(0, 10); if (localStorage.seen !== d) { localStorage.seen = d; track('view_new'); } } catch {}
 fetch('/api/catalog').then(r => r.json()).then(d => {
   const box = document.getElementById('courses'), chips = document.getElementById('chips');
   const shown = d.courses.filter(c => c.status !== 'draft');
@@ -27,6 +31,7 @@ fetch('/api/catalog').then(r => r.json()).then(d => {
       const box2 = el('div', 'lessons');
       for (const l of c.lessons) {
         const d2 = el('details', 'lesson');
+        d2.addEventListener('toggle', () => { if (d2.open) track('lesson_open'); });
         d2.append(el('summary', null, `Урок ${l.num}. ${l.title}`), el('p', null, l.about || 'Повне відео без скорочень.'));
         box2.append(d2);
       }
@@ -41,7 +46,7 @@ fetch('/api/catalog').then(r => r.json()).then(d => {
         if (key === 'support') card.append(el('span', 'tag', 'Найкраще для першої роботи'));
         card.append(el('h3', null, key === 'support' ? 'Курс + супровід Анатолія' : plan.title), el('div', 'price', pr));
         const ul = el('ul'); for (const f of FEATURES[key]) ul.append(el('li', null, f));
-        const btn = el('a', 'btn' + (key === 'support' ? '' : ' ghost'), 'Купити'); btn.href = '#buy';
+        const btn = el('a', 'btn' + (key === 'support' ? '' : ' ghost'), 'Купити'); btn.href = '#buy'; btn.onclick = () => track('buy_' + key);
         card.append(ul, btn); plans.append(card);
       }
       sec.append(plans);
