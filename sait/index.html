@@ -314,7 +314,7 @@ const openCat=i=>{cat=i;const w=W[i];ph=Array.from({length:w[2]},(_,k)=>`img/${w
 tiles.onclick=e=>{const b=e.target.closest('.tile');if(b)openCat(+b.dataset.i)};
 lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else if(t.classList.contains('x')||t===lb)lb.classList.remove('on')};
 /* масштаб: подвійний тап, щипок, колесо; гортання свайпом лише без збільшення */
-let sc=1,ox=0,oy=0,pd=0,ps=1,lt=0,sx=0,sy=0,so=[0,0],mv=0;const PT=new Map();
+let sc=1,ox=0,oy=0,pd=0,ps=1,lt=0,sx=0,sy=0,so=[0,0],mv=0,ov=0;const PT=new Map();
 const ap=()=>{lbi.style.transform=`translate(${ox}px,${oy}px) scale(${sc})`};
 const cl=()=>{const w=lbi.clientWidth*(sc-1)/2,h=lbi.clientHeight*(sc-1)/2;ox=Math.max(-w,Math.min(w,ox));oy=Math.max(-h,Math.min(h,oy))};
 const rs=()=>{sc=1;ox=oy=0;ap()};
@@ -323,14 +323,17 @@ lbi.addEventListener('pointerdown',e=>{lbi.setPointerCapture(e.pointerId);PT.set
  if(PT.size===1){sx=e.clientX;sy=e.clientY;so=[ox,oy];mv=0}
  if(PT.size===2){const [a,b]=[...PT.values()];pd=Math.hypot(a.x-b.x,a.y-b.y);ps=sc}});
 lbi.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(PT.size===2){const [a,b]=[...PT.values()];zoomAt(ps*Math.hypot(a.x-b.x,a.y-b.y)/pd,(a.x+b.x)/2,(a.y+b.y)/2);mv=99;return}
+ if(PT.size===2){const [a,b]=[...PT.values()];zoomAt(ps*Math.hypot(a.x-b.x,a.y-b.y)/pd,(a.x+b.x)/2,(a.y+b.y)/2);mv=99;ov=0;return}
  const dx=e.clientX-sx,dy=e.clientY-sy;mv=Math.max(mv,Math.abs(dx)+Math.abs(dy));
- if(sc>1){ox=so[0]+dx;oy=so[1]+dy;cl();ap()}});
+ if(sc>1.02){const rx=so[0]+dx;ox=rx;oy=so[1]+dy;cl();ov=rx-ox;ap()}
+ else if(dy>0&&Math.abs(dy)>Math.abs(dx)){lbi.style.transform=`translateY(${dy*.6}px)`;lbi.style.opacity=Math.max(.35,1-dy/500)}});
 const pend=e=>{if(!PT.has(e.pointerId))return;const was=PT.size;PT.delete(e.pointerId);if(was!==1)return;
- const dx=e.clientX-sx,dy=e.clientY-sy;
- if(sc<=1.02&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){lbShow(li+(dx<0?1:-1));return}
+ const dx=e.clientX-sx,dy=e.clientY-sy;lbi.style.opacity='';
+ if(sc>1.02){if(Math.abs(ov)>70){const d=ov<0?1:-1;ov=0;lbShow(li+d);return}ov=0}
+ else{if(dy>90&&dy>Math.abs(dx)*1.2){lb.classList.remove('on');ap();return}
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ap();lbShow(li+(dx<0?1:-1));return}ap()}
  if(mv<10){const n=Date.now();if(n-lt<320){sc>1.02?rs():zoomAt(2.5,e.clientX,e.clientY);lt=0}else lt=n}};
-lbi.addEventListener('pointerup',pend);lbi.addEventListener('pointercancel',e=>{PT.delete(e.pointerId)});
+lbi.addEventListener('pointerup',pend);lbi.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);lbi.style.opacity='';ap()});
 lbi.addEventListener('wheel',e=>{e.preventDefault();zoomAt(sc*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false});
 addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight')lbShow(li+1);if(e.key==='ArrowLeft')lbShow(li-1)});
 srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;openCat(S[+b.dataset.i][2])};
