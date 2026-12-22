@@ -325,7 +325,7 @@ const lbShow=k=>{li=(k+ph.length)%ph.length;rs();lbv.pause();const p=ph[li],isv=
  if(isv){lbv.poster=p+'.jpg';lbv.src=p+'-'+vq+'.mp4';lbv.muted=!snd;sndT();lbv.play().catch(()=>{lbv.muted=true;sndT();lbv.play().catch(()=>{})})}else{lbv.removeAttribute('src');lbv.load();lbi.src=p+(slow?'.jpg':'-big.jpg')}
  lbc.textContent=(li+1)+' / '+ph.length;
  [...lbth.children].forEach((t,j)=>(t.firstElementChild&&t.tagName==='SPAN'?t.firstElementChild:t).classList.toggle('on',j===li));lbth.children[li]?.scrollIntoView({inline:'center',block:'nearest'})};
-const openCat=i=>{cat=i;const w=W[i];ph=(V[w[1]]||[]).map(n=>'vid/'+n).concat(Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`));lbt.textContent=w[0];
+const openCat=i=>{cat=i;const w=W[i];ph=Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`).concat((V[w[1]]||[]).map(n=>'vid/'+n));lbt.textContent=w[0];
  lbth.innerHTML=ph.map((p,k)=>p.startsWith('vid/')?`<span class="pv"><img src="${p}.jpg" data-k="${k}" alt=""></span>`:`<img src="${p}.jpg" data-k="${k}" alt="">`).join('');lbShow(0);lb.classList.add('on')};
 tiles.onclick=e=>{const b=e.target.closest('.tile');if(b)openCat(+b.dataset.i)};
 lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else if(t.classList.contains('x')||t===lb){lb.classList.remove('on');lbv.pause()}};
