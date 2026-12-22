@@ -1,6 +1,12 @@
 name = "pichnyk-anatoliy"
 compatibility_date = "2026-12-01"
 
+# Головний домен: рекламний сайт. Курс живе на kurs.sadybaanatoliya.com (папка kurs/).
+routes = [
+  { pattern = "sadybaanatoliya.com", custom_domain = true },
+  { pattern = "www.sadybaanatoliya.com", custom_domain = true },
+]
+
 [assets]
 directory = "./"
 html_handling = "drop-trailing-slash"
