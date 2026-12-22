@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;--soot:#13110d;--brick:#a8432b;--fire:#ff7a2f;--bg:light-dark(#fff,#17120f);--ink:light-dark(#1d1916,#f3ece6);--mute:light-dark(#5c534d,#b9aea6);--card:light-dark(#f5f1ed,#231c18);--line:light-dark(#ddd3cb,#3a2f29)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;padding-top:40px;padding-bottom:0}
 h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em}
 h2{font-size:clamp(30px,5vw,44px)}
 h3{font-size:22px;font-weight:700}
@@ -38,7 +38,7 @@ section{padding:64px 0}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px;font-size:16px;color:#d9cbc0;line-height:1.3}
 .facts b{color:#fff;font-size:clamp(24px,3vw,32px);display:block;margin-bottom:4px}
-@media(max-width:820px){.hero .w{grid-template-columns:1fr;padding-top:12px}.top{justify-content:center}.logo{max-width:440px;margin-top:-8px}.acts .btn{flex:1 1 100%}}
+@media(max-width:820px){.hero .w{grid-template-columns:1fr;padding-top:12px}.top{justify-content:center}.logo{max-width:270px;margin:-6px auto -10px}.hero h1{font-size:34px}.hero p{font-size:18px}.acts .btn{flex:1 1 100%}}
 /* video */
 .video{background:var(--soot);color:#f7efe8;padding-top:0}
 .vbox{position:relative;max-width:900px;margin:auto;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 60%,#5a2a16,#1d1510 70%);display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
@@ -73,13 +73,32 @@ section{padding:64px 0}
 .gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:18px;padding-bottom:8px}
 .ph{flex:0 0 min(80%,360px);aspect-ratio:3/4;scroll-snap-align:start;border-radius:16px;background:repeating-linear-gradient(0deg,var(--card) 0 26px,light-dark(#e6ddd5,#2f2520) 26px 29px);display:flex;align-items:flex-end;padding:16px;font-weight:700;overflow:hidden;position:relative}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(3,1fr);gap:16px}}
+.tile{position:relative;border:0;padding:0;border-radius:16px;overflow:hidden;aspect-ratio:4/3;cursor:pointer;background:var(--card);text-align:left;color:#fff;font-family:inherit}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000d 0,#0000 62%)}
+.tile b{position:absolute;left:12px;right:12px;bottom:26px;z-index:1;font-size:17px;line-height:1.15;font-weight:700}
+.tile span{position:absolute;left:12px;bottom:9px;z-index:1;font-size:14px;color:#ffd9b8}
+.lb .t{position:absolute;top:0;left:0;right:0;padding:16px 76px 10px 16px;color:#fff;font-weight:700;font-size:19px;background:linear-gradient(180deg,#000b,#0000)}
+.lb .th{position:absolute;bottom:38px;left:0;right:0;display:flex;gap:6px;justify-content:center;padding:0 8px;overflow-x:auto}
+.lb .th img{width:52px;height:52px;max-width:none;max-height:none;object-fit:cover;border-radius:8px;opacity:.5;cursor:pointer}
+.lb .th img.on{opacity:1;outline:2px solid var(--fire)}
+.lb{position:fixed;inset:0;z-index:60;background:#0b0907;display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb #lbi{touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
+.lb .th img{touch-action:auto}
+.lb button{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px;cursor:pointer}
+.lb .x{top:12px;right:12px}.lb .l{left:8px;top:50%}.lb .r{right:8px;top:50%}
+.lb .c{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:15px}
 .gfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
 .gnav{display:flex;gap:10px}
 .gnav button{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:none;color:var(--ink);font-size:24px;cursor:pointer}
 .note{font-size:14px;color:var(--mute);margin-top:8px}
 /* course */
 .course{background:var(--soot);color:#f7efe8}
-.course .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px;align-items:center}
+.course .w{max-width:820px}
 .course ul{padding-left:1.2em;font-size:19px;color:#e6d8cd}
 .course li{margin:6px 0}
 @media(max-width:820px){.course .w{grid-template-columns:1fr;gap:8px}}
@@ -94,21 +113,34 @@ details p{margin:10px 0 0;color:var(--mute)}
 .contact{text-align:center}
 .contact .big{font-size:clamp(34px,7vw,56px);font-weight:800;text-decoration:none;display:block;margin:10px 0 20px}
 .contact .acts{justify-content:center}
-footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
-.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px;background:var(--soot);z-index:5}
-.bar .btn{flex:1;min-height:54px;padding:0 10px}
-@media(min-width:900px){.bar{display:none}body{padding-bottom:0}}
+footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 :focus-visible{outline:3px solid var(--fire);outline-offset:3px}
-.promo{display:block;height:76px;overflow:hidden;background:linear-gradient(90deg,#ff7a2f,#ffb347,#ff7a2f);color:#1b0f08;text-decoration:none;font-weight:800;font-size:22px;letter-spacing:.02em;display:flex;align-items:center;position:relative}
+.promo{position:fixed;top:0;left:0;right:0;z-index:30;height:40px;overflow:hidden;background:linear-gradient(90deg,#ff7a2f,#ffb347,#ff7a2f);color:#1b0f08;text-decoration:none;font-weight:800;font-size:16px;letter-spacing:.02em;display:flex;align-items:center}
 .promo:hover{filter:brightness(1.06)}
-.track{display:flex;width:max-content;animation:mq 38s linear infinite}
-.track span{flex:none;padding-right:60px;white-space:nowrap;display:flex;align-items:center;gap:12px}.pe{width:30px;height:30px;flex:none}
+.track{display:flex;width:max-content;animation:mq 16s linear infinite}
+.track span{flex:none;padding-right:48px;white-space:nowrap;display:flex;align-items:center;gap:12px}.pe{width:22px;height:22px;flex:none}
 .promo:hover .track{animation-play-state:paused}
 @keyframes mq{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.track{animation:none}}
 .emb{width:34px;height:34px;vertical-align:-5px;margin-right:10px;color:var(--fire)}
 .toast{position:fixed;left:14px;right:14px;bottom:90px;z-index:9;background:#fff;color:#1d1916;border-radius:12px;padding:14px 16px;font-weight:700;box-shadow:0 4px 20px #0007;display:none;text-align:center}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.duo .btn{padding:0 10px;min-height:56px}
+.duo .btn{min-height:50px;font-size:17px}
+.ccard{display:block;margin-top:14px;padding:14px 18px;border-radius:14px;background:linear-gradient(90deg,#ff7a2f,#ffb347);color:#1b0f08;text-decoration:none}
+.ccard .cc1{display:block;font-weight:800;font-size:19px;line-height:1.2}
+.ccard .cc2{display:block;font-weight:500;font-size:15px;margin-top:2px}
+.tar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:22px 0}
+.tar div{background:#ffffff14;border-radius:14px;padding:16px}
+.tar b{display:block;font-size:20px}.pr{display:block;font-style:normal;font-weight:800;font-size:34px;line-height:1.2;color:var(--fire)}.tar span{color:#d9cbc0;font-size:16px}
+.tar .hit{outline:2px solid var(--fire)}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+.bar{position:fixed;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#13110df2;border-radius:18px;box-shadow:0 6px 24px #000a;z-index:25;transform:translateY(160%);transition:transform .35s ease}
+.bar.on{transform:none}
+.bar .btn{min-height:50px;padding:0 8px;font-size:17px}
+@media(min-width:900px){.bar{left:auto;right:20px;width:420px}}
 </style>
+<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","zwyjpzcraw");</script>
 </head>
 <body>
 
@@ -122,7 +154,8 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
   <div>
    <h1>Груби, каміни й барбекю під ключ</h1>
    <p>Кладемо з цегли в Нововолинську, по всій Волині та у Львівській області.</p>
-   <div class="acts" id="heroActs"></div>
+   <div class="duo"><a class="btn fb" id="hFb"></a><a class="btn yt" id="hYt"></a></div>
+   <a class="ccard" href="#kurs"><span class="cc1">Відеокурс: складіть грубку самі</span><span class="cc2">12 уроків і супровід майстра ›</span></a>
    <div class="facts">
     <span><b>40+ років</b>стажу</span>
     <span><b>1000+</b>людей у нашій групі</span>
@@ -142,6 +175,25 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 </section>
 
 <main>
+<section class="course" id="kurs">
+ <div class="w">
+  <div>
+   <h2><svg class="emb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V8h16v13z"/><path d="M10 8V3h4v5"/><path d="M8 21v-6h8v6"/></svg>Хочете скласти грубку самі?</h2>
+   <p style="font-size:20px;color:#d9cbc0;margin:0">Відеокурс від Анатолія: як скласти грубку від основи до комина. Для тих, хто вміє тримати кельму.</p>
+   <ul>
+    <li>12 відеоуроків, можна дивитися з телефону</li>
+    <li>Список матеріалів з кількістю</li>
+    <li>Можна спитати майстра, якщо щось не виходить</li>
+   </ul>
+   <div class="tar">
+    <div><b>Відеокурс</b><i class="pr">$149</i><span>12 відеоуроків</span></div>
+    <div class="hit"><b>Курс + супровід</b><i class="pr">$199</i><span>4 дзвінки з майстром</span></div>
+    <div><b>Повний супровід</b><i class="pr">$249</i><span>до 10 дзвінків і розбір фото</span></div>
+   </div>
+   <a class="btn call" href="https://kurs-grubka.10shevchykmm.workers.dev">Дивитись курс і тарифи</a>
+  </div>
+ </div>
+</section>
 <section id="shcho">
  <div class="w">
   <h2>Що будуємо</h2>
@@ -153,7 +205,7 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
  <div class="w">
   <div>
    <h2>Хто ми</h2>
-   <p>Анатолій родом з Полісся. Там він навчився класти печі, а досвід набирав уже на Волині. Понад 40 років стажу.</p>
+   <p><b>Майстер Анатолій</b>, родом з Полісся. Там він навчився класти печі, а досвід набирав уже на Волині. Понад 40 років стажу.</p>
    <p>Зараз працюємо разом із сином.</p>
   </div>
   <ul>
@@ -175,30 +227,12 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 <section id="roboty" style="padding-top:0" hidden>
  <div class="w">
   <h2>Наші роботи</h2>
-  <div class="tabs" id="tabs" role="tablist"></div>
-  <div class="gal" id="gal" tabindex="0"></div>
-  <div class="gfoot">
-   <div class="gnav"><button id="pv" aria-label="Попереднє фото">‹</button><button id="nx" aria-label="Наступне фото">›</button></div>
-   <a class="btn fb" id="fbMore">Більше робіт у Facebook</a>
-  </div>
-  <p class="note">Чорновик: сюди підставимо ваші фото по кожному типу.</p>
+  <p style="color:var(--mute);margin:6px 0 0">Оберіть тип, відкриється добірка фото. Гортайте пальцем.</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="gfoot"><a class="btn fb" id="fbMore">Більше робіт у Facebook</a></div>
  </div>
 </section>
 
-<section class="course" id="kurs">
- <div class="w">
-  <div>
-   <h2><svg class="emb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V8h16v13z"/><path d="M10 8V3h4v5"/><path d="M8 21v-6h8v6"/></svg>Хочете скласти грубку самі?</h2>
-   <p style="font-size:20px;color:#d9cbc0;margin:0">Відеокурс від Анатолія: як скласти грубку від основи до комина. Для тих, хто вміє тримати кельму.</p>
-   <ul>
-    <li>12 відеоуроків, можна дивитися з телефону</li>
-    <li>Список матеріалів з кількістю</li>
-    <li>Є різні тарифи, зокрема з супроводом майстра</li>
-   </ul>
-  </div>
-  <div><a class="btn call" style="width:100%" href="https://kurs-grubka.10shevchykmm.workers.dev">Дивитись курс і тарифи</a></div>
- </div>
-</section>
 
 <section>
  <div class="w" style="max-width:820px">
@@ -212,7 +246,7 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
   <h2>Розкажіть, що хочете збудувати</h2>
   <p style="color:var(--mute);max-width:36em;margin:0 auto">Нововолинськ, Володимир, Іваничі, Луцьк, Ковель і вся Волинь. Також працюємо у Львівській області.</p>
   <a class="big" href="tel:+380678014880">067 801 48 80</a>
-  <div class="acts" id="endActs"></div>
+  
  </div>
 </section>
 </main>
@@ -220,15 +254,14 @@ footer{padding:28px 0;color:var(--mute);font-size:15px;text-align:center}
 <footer>Пічник Анатолій · Нововолинськ · 067 801 48 80</footer>
 
 <div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
-<nav class="bar">
- <a class="btn call" href="tel:+380678014880">Подзвонити</a>
- <a class="btn vib" href="viber://chat?number=%2B380678014880">Viber</a>
-</nav>
+<nav class="bar" id="endBar"></nav>
+<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div></div>
+</div>
 
 <script>
 {
 /* ПЕРЕМИКАЧ: коли будуть фото й відео, поставити true */
-const SHOW={video:false,works:false};
+const SHOW={video:false,works:true};
 secVideo.hidden=!SHOW.video;roboty.hidden=!SHOW.works;
 const FB='https://www.facebook.com/groups/1368715827435095/';
 const YT='https://www.youtube.com/@%D0%A1%D0%B0%D0%B4%D0%B8%D0%B1%D0%B0%D0%90%D0%BD%D0%B0%D1%82%D0%BE%D0%BB%D1%96%D1%8F';
@@ -245,37 +278,69 @@ const B={
  yt:['yt',YT,'YouTube']
 };
 const btn=k=>`<a class="btn ${B[k][0]}" href="${B[k][1]}">${I[k]}${B[k][2]}</a>`;
-heroActs.innerHTML=['call','vib','fb'].map(btn).join('');
-endActs.innerHTML=['call','vib','yt','fb'].map(btn).join('').replace('Наші роботи у Facebook','Facebook');
+hFb.href=FB;hFb.innerHTML=I.fb+'Наші роботи';hYt.href=YT;hYt.innerHTML=I.yt+'YouTube';
+
 fbMore.href=FB;
+endBar.innerHTML=['<a class="btn call" href="tel:+380678014880">'+I.call+'Подзвонити</a>','<a class="btn vib" href="viber://chat?number=%2B380678014880">'+I.vib+'Viber</a>','<a class="btn fb" href="'+FB+'">'+I.fb+'Наші роботи ›</a>',btn('yt')].join('');
+const chk=()=>endBar.classList.toggle('on',scrollY+innerHeight>=document.documentElement.scrollHeight-40);
+addEventListener('scroll',chk,{passive:true});chk();
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 
 const S=[
- ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',['Груба з плитою','Груба з плитою, кухня','Груба з лежанкою']],
- ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка або камінна грубка з великою топкою, в якій за потреби можна ще й зварити їсти.',['Камін','Каміногрубка','Каміногрубка з плитою']],
- ['Барбекю-комплекси','Мангал, плита, піч, коптильня або сушка в одному комплексі на подвірʼї.',['Барбекю','Барбекю + плита','Барбекю + піч + плита + коптильня']],
- ['Печі','Печі для приготування їжі під ваш обʼєкт.',['Піч з плитою','Піч','Піч для хліба']],
- ['Димоходи','Цегляні димоходи, за потреби сендвіч-труби.',['Комин над дахом','Комин','Комин з оголовком']]
+ ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',2],
+ ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка або камінна грубка з великою топкою, в якій за потреби можна ще й зварити їсти.',1],
+ ['Барбекю-комплекси','Мангал, плита, піч, коптильня або сушка в одному комплексі на подвірʼї.',0],
+ ['Печі','Печі для приготування їжі під ваш обʼєкт.',3],
+ ['Димоходи','Цегляні димоходи, за потреби сендвіч-труби.',5]
+];
+/* вкладки «Наших робіт»: назва, префікс файлів, кількість фото */
+const W=[
+ ['Барбекю-комплекси','bbq',6],
+ ['Каміно-грубки','kamgr',5],
+ ['Груби з плитою','grub',7],
+ ['Печі','pich',5],
+ ['Каміни-вклади','vklad',3],
+ ['Димоходи','komin',5]
 ];
 const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l8-6 8 6v12z"/><path d="M9 21v-6h6v6"/></svg>';
 srv.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"${SHOW.works?'':' style="cursor:default"'}>${ic}<h3>${s[0]}</h3><p>${s[1]}</p>${SHOW.works?'<span class="more">Дивитись фото ›</span>':''}</button>`).join('');
 
-let cur=0;
-const show=i=>{cur=i;
- tabs.innerHTML=S.map((s,j)=>`<button role="tab" aria-selected="${j===i}" class="${j===i?'on':''}" data-i="${j}">${s[0]}</button>`).join('');
- gal.innerHTML=S[i][2].map(t=>`<div class="ph">${t}</div>`).join('');
- gal.scrollTo({left:0});
-};
-show(0);
-tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
-srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;show(+b.dataset.i);roboty.scrollIntoView({behavior:'smooth'})};
-const go=d=>gal.scrollBy({left:d*gal.clientWidth*.8,behavior:'smooth'});
-pv.onclick=()=>go(-1);nx.onclick=()=>go(1);
-gal.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)};
+let ph=[],li=0,cat=0;
+tiles.innerHTML=W.map((w,i)=>`<button class="tile" data-i="${i}"><img src="img/${w[1]}-1.jpg" alt="${w[0]}" loading="lazy" decoding="async"><b>${w[0]}</b><span>${w[2]} фото ›</span></button>`).join('');
+const lbShow=k=>{li=(k+ph.length)%ph.length;rs();lbi.src=ph[li]+'-big.jpg';lbc.textContent=(li+1)+' / '+ph.length;
+ [...lbth.children].forEach((t,j)=>t.classList.toggle('on',j===li));lbth.children[li]?.scrollIntoView({inline:'center',block:'nearest'})};
+const openCat=i=>{cat=i;const w=W[i];ph=Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`);lbt.textContent=w[0];
+ lbth.innerHTML=ph.map((p,k)=>`<img src="${p}.jpg" data-k="${k}" alt="">`).join('');lbShow(0);lb.classList.add('on')};
+tiles.onclick=e=>{const b=e.target.closest('.tile');if(b)openCat(+b.dataset.i)};
+lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else if(t.classList.contains('x')||t===lb)lb.classList.remove('on')};
+/* масштаб: подвійний тап, щипок, колесо; гортання свайпом лише без збільшення */
+let sc=1,ox=0,oy=0,pd=0,ps=1,lt=0,sx=0,sy=0,so=[0,0],mv=0,ov=0;const PT=new Map();
+const ap=()=>{lbi.style.transform=`translate(${ox}px,${oy}px) scale(${sc})`};
+const cl=()=>{const w=lbi.clientWidth*(sc-1)/2,h=lbi.clientHeight*(sc-1)/2;ox=Math.max(-w,Math.min(w,ox));oy=Math.max(-h,Math.min(h,oy))};
+const rs=()=>{sc=1;ox=oy=0;ap()};
+const zoomAt=(s2,cx,cy)=>{const r=lbi.getBoundingClientRect(),px=cx-(r.left+r.width/2-ox),py=cy-(r.top+r.height/2-oy);s2=Math.max(1,Math.min(5,s2));ox=ox+px*(1-s2/sc);oy=oy+py*(1-s2/sc);sc=s2;if(sc<1.02)rs();else{cl();ap()}};
+lbi.addEventListener('pointerdown',e=>{lbi.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(PT.size===1){sx=e.clientX;sy=e.clientY;so=[ox,oy];mv=0}
+ if(PT.size===2){const [a,b]=[...PT.values()];pd=Math.hypot(a.x-b.x,a.y-b.y);ps=sc}});
+lbi.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(PT.size===2){const [a,b]=[...PT.values()];zoomAt(ps*Math.hypot(a.x-b.x,a.y-b.y)/pd,(a.x+b.x)/2,(a.y+b.y)/2);mv=99;ov=0;return}
+ const dx=e.clientX-sx,dy=e.clientY-sy;mv=Math.max(mv,Math.abs(dx)+Math.abs(dy));
+ if(sc>1.02){const rx=so[0]+dx;ox=rx;oy=so[1]+dy;cl();ov=rx-ox;ap()}
+ else if(dy>0&&Math.abs(dy)>Math.abs(dx)){lbi.style.transform=`translateY(${dy*.6}px)`;lbi.style.opacity=Math.max(.35,1-dy/500)}});
+const pend=e=>{if(!PT.has(e.pointerId))return;const was=PT.size;PT.delete(e.pointerId);if(was!==1)return;
+ const dx=e.clientX-sx,dy=e.clientY-sy;lbi.style.opacity='';
+ if(sc>1.02){if(Math.abs(ov)>70){const d=ov<0?1:-1;ov=0;lbShow(li+d);return}ov=0}
+ else{if(dy>90&&dy>Math.abs(dx)*1.2){lb.classList.remove('on');ap();return}
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ap();lbShow(li+(dx<0?1:-1));return}ap()}
+ if(mv<10){const n=Date.now();if(n-lt<320){sc>1.02?rs():zoomAt(2.5,e.clientX,e.clientY);lt=0}else lt=n}};
+lbi.addEventListener('pointerup',pend);lbi.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);lbi.style.opacity='';ap()});
+lbi.addEventListener('wheel',e=>{e.preventDefault();zoomAt(sc*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false});
+addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight')lbShow(li+1);if(e.key==='ArrowLeft')lbShow(li-1)});
+srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;openCat(S[+b.dataset.i][2])};
 
 const P=[
  ['Дзвінок','Скажемо, чи це реально, і орієнтовну ціну.',''],
- ['Замір','Дивимось фундамент і де буде димохід.','Якщо далеко, можна обговорити по фото чи відео.'],
+ ['Замір','Приїжджаємо на місце: дивимось основу під піч, висоту до даху і де пройде димохід.','Далеко? Проконсультуємо по фото чи телефону й назвемо орієнтовну ціну.'],
  ['Кошторис','Даємо список матеріалів з кількістю і ціну роботи.',''],
  ['Кладка','Кладемо самі, у швидкі терміни.',''],
  ['Перша топка','Топимо разом і перевіряємо тягу.','']

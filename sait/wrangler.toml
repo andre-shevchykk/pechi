@@ -11,3 +11,7 @@ routes = [
 directory = "./"
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
+
+# Потрібен, щоб Workers Builds міг робити превʼю гілок (wrangler preview).
+[previews.vars]
+PREVIEW = "1"
