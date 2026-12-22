@@ -86,10 +86,12 @@ section{padding:64px 0}
 .lb .th img.on{opacity:1;outline:2px solid var(--fire)}
 .lb{position:fixed;inset:0;z-index:60;background:#0b0907;display:none;align-items:center;justify-content:center}
 .lb.on{display:flex}
-.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb img,.lb video{max-width:100%;max-height:100%;object-fit:contain}
+.lb video{background:#000;display:none;position:absolute;left:0;right:0;top:52px;bottom:110px;width:100%;height:calc(100% - 162px)}.lb.vd video{display:block}.lb.vd #lbi{display:none}
+.lb .th .pv{position:relative;flex:none;width:52px;height:52px}.lb .th .pv img{width:52px;height:52px}.lb .th .pv:after{content:'▶';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;pointer-events:none;text-shadow:0 0 4px #000}
 .lb #lbi{touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
 .lb .th img{touch-action:auto}
-.lb button{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px;cursor:pointer}
+.lb button{z-index:2;position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:30px;cursor:pointer}
 .lb .x{top:12px;right:12px}.lb .l{left:8px;top:50%}.lb .r{right:8px;top:50%}
 .lb .c{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:15px}
 .gfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
@@ -255,7 +257,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 
 <div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar" id="endBar"></nav>
-<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div></div>
+<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><video id="lbv" controls playsinline preload="none"></video><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div></div>
 </div>
 
 <script>
@@ -294,6 +296,7 @@ const S=[
  ['Димоходи','Цегляні димоходи, за потреби сендвіч-труби.',5]
 ];
 /* вкладки «Наших робіт»: назва, префікс файлів, кількість фото */
+const V={bbq:['bbq1','bbq2'],kamgr:['kamgr1'],grub:['grub1','grub2'],vklad:['vklad1']};/* відео: vid/<імʼя>-hd.mp4, -sd.mp4, .jpg */
 const W=[
  ['Барбекю-комплекси','bbq',6],
  ['Каміно-грубки','kamgr',5],
@@ -306,13 +309,18 @@ const ic='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 srv.innerHTML=S.map((s,i)=>`<button class="card" data-i="${i}"${SHOW.works?'':' style="cursor:default"'}>${ic}<h3>${s[0]}</h3><p>${s[1]}</p>${SHOW.works?'<span class="more">Дивитись фото ›</span>':''}</button>`).join('');
 
 let ph=[],li=0,cat=0;
-tiles.innerHTML=W.map((w,i)=>`<button class="tile" data-i="${i}"><img src="img/${w[1]}-1.jpg" alt="${w[0]}" loading="lazy" decoding="async"><b>${w[0]}</b><span>${w[2]} фото ›</span></button>`).join('');
-const lbShow=k=>{li=(k+ph.length)%ph.length;rs();lbi.src=ph[li]+'-big.jpg';lbc.textContent=(li+1)+' / '+ph.length;
- [...lbth.children].forEach((t,j)=>t.classList.toggle('on',j===li));lbth.children[li]?.scrollIntoView({inline:'center',block:'nearest'})};
-const openCat=i=>{cat=i;const w=W[i];ph=Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`);lbt.textContent=w[0];
- lbth.innerHTML=ph.map((p,k)=>`<img src="${p}.jpg" data-k="${k}" alt="">`).join('');lbShow(0);lb.classList.add('on')};
+tiles.innerHTML=W.map((w,i)=>`<button class="tile" data-i="${i}"><img src="img/${w[1]}-1.jpg" alt="${w[0]}" loading="lazy" decoding="async"><b>${w[0]}</b><span>${(V[w[1]]||[]).length?(V[w[1]].length+' відео · '):''}${w[2]} фото ›</span></button>`).join('');
+/* якість під інтернет: слабкий зв'язок або «економія трафіку» → легкі версії */
+const cn=navigator.connection||{},fast=!cn.saveData&&(cn.effectiveType?cn.effectiveType==='4g'&&(cn.downlink||10)>=5:false);
+const vq=fast?'hd':'sd';
+const lbShow=k=>{li=(k+ph.length)%ph.length;rs();lbv.pause();const p=ph[li],isv=p.startsWith('vid/');lb.classList.toggle('vd',isv);
+ if(isv){lbv.poster=p+'.jpg';lbv.src=p+'-'+vq+'.mp4';lbv.load()}else{lbv.removeAttribute('src');lbv.load();lbi.src=p+(fast?'-big.jpg':'.jpg')}
+ lbc.textContent=(li+1)+' / '+ph.length;
+ [...lbth.children].forEach((t,j)=>(t.firstElementChild&&t.tagName==='SPAN'?t.firstElementChild:t).classList.toggle('on',j===li));lbth.children[li]?.scrollIntoView({inline:'center',block:'nearest'})};
+const openCat=i=>{cat=i;const w=W[i];ph=(V[w[1]]||[]).map(n=>'vid/'+n).concat(Array.from({length:w[2]},(_,k)=>`img/${w[1]}-${k+1}`));lbt.textContent=w[0];
+ lbth.innerHTML=ph.map((p,k)=>p.startsWith('vid/')?`<span class="pv"><img src="${p}.jpg" data-k="${k}" alt=""></span>`:`<img src="${p}.jpg" data-k="${k}" alt="">`).join('');lbShow(0);lb.classList.add('on')};
 tiles.onclick=e=>{const b=e.target.closest('.tile');if(b)openCat(+b.dataset.i)};
-lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else if(t.classList.contains('x')||t===lb)lb.classList.remove('on')};
+lb.onclick=e=>{const t=e.target;if(t.classList.contains('l'))lbShow(li-1);else if(t.classList.contains('r'))lbShow(li+1);else if(t.dataset&&t.dataset.k!==undefined)lbShow(+t.dataset.k);else if(t.classList.contains('x')||t===lb){lb.classList.remove('on');lbv.pause()}};
 /* масштаб: подвійний тап, щипок, колесо; гортання свайпом лише без збільшення */
 let sc=1,ox=0,oy=0,pd=0,ps=1,lt=0,sx=0,sy=0,so=[0,0],mv=0,ov=0;const PT=new Map();
 const ap=()=>{lbi.style.transform=`translate(${ox}px,${oy}px) scale(${sc})`};
@@ -330,12 +338,12 @@ lbi.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.p
 const pend=e=>{if(!PT.has(e.pointerId))return;const was=PT.size;PT.delete(e.pointerId);if(was!==1)return;
  const dx=e.clientX-sx,dy=e.clientY-sy;lbi.style.opacity='';
  if(sc>1.02){if(Math.abs(ov)>70){const d=ov<0?1:-1;ov=0;lbShow(li+d);return}ov=0}
- else{if(dy>90&&dy>Math.abs(dx)*1.2){lb.classList.remove('on');ap();return}
+ else{if(dy>90&&dy>Math.abs(dx)*1.2){lb.classList.remove('on');lbv.pause();ap();return}
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){ap();lbShow(li+(dx<0?1:-1));return}ap()}
  if(mv<10){const n=Date.now();if(n-lt<320){sc>1.02?rs():zoomAt(2.5,e.clientX,e.clientY);lt=0}else lt=n}};
 lbi.addEventListener('pointerup',pend);lbi.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);lbi.style.opacity='';ap()});
 lbi.addEventListener('wheel',e=>{e.preventDefault();zoomAt(sc*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false});
-addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight')lbShow(li+1);if(e.key==='ArrowLeft')lbShow(li-1)});
+addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape'){lb.classList.remove('on');lbv.pause()}if(e.key==='ArrowRight')lbShow(li+1);if(e.key==='ArrowLeft')lbShow(li-1)});
 srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;openCat(S[+b.dataset.i][2])};
 
 const P=[
