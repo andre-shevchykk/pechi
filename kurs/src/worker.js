@@ -133,6 +133,7 @@ async function login(req, env) {
   await env.DB.prepare('UPDATE users SET session_token = ?, session_device = ?, session_ua = ?, session_created = ?, session_last = ? WHERE id = ?')
     .bind(token, deviceId, (req.headers.get('User-Agent') || '').slice(0, 200), now, now, user.id).run();
   await env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?').bind(ip).run();
+  await bump(env, 'login_ok').catch(() => {});
   return json(200, { user: { email: user.email, role: user.role } }, { 'Set-Cookie': cookie(token, SESSION_TTL_S) });
 }
 
@@ -204,6 +205,13 @@ async function handleAdmin(req, env, p) {
       return json(200, { ok: true });
     }
   }
+  // --- статистика ---
+  if (p === '/api/admin/stats' && req.method === 'GET') {
+    const days = Math.min(90, Math.max(1, Number(new URL(req.url).searchParams.get('days')) || 30));
+    const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+    const { results } = await env.DB.prepare('SELECT day, name, n FROM stats WHERE day >= ? ORDER BY day DESC').bind(since).all();
+    return json(200, { since, rows: results });
+  }
   // --- курси й уроки ---
   if (p === '/api/admin/courses' && req.method === 'GET') return json(200, { courses: await allCourses(env, { withDrafts: true }) });
   if (p === '/api/admin/courses' && req.method === 'POST') {
@@ -249,11 +257,25 @@ async function handleAdmin(req, env, p) {
   return json(404, { error: 'not_found' });
 }
 
+// ---------- статистика: лише лічильники по днях, без особистих даних ----------
+const TRACK_NAMES = new Set(['view', 'view_new', 'buy_video', 'buy_support', 'buy_group', 'lesson_open', 'login_ok']);
+async function bump(env, name) {
+  const day = new Date().toISOString().slice(0, 10);
+  await migrate(env);
+  await env.DB.prepare('INSERT INTO stats (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1').bind(day, name).run();
+}
+
 async function handleApi(req, env, url) {
   const p = url.pathname;
   if (p === '/api/plans' || p === '/api/catalog') {
     const courses = (await allCourses(env)).map(({ sort, ...c }) => c);
     return json(200, { plans: PLANS, courses });
+  }
+  if (p === '/api/track' && req.method === 'POST') {
+    const { name } = await readJson(req);
+    if (!TRACK_NAMES.has(name)) return json(400, { error: 'bad_event' });
+    await bump(env, name);
+    return json(200, { ok: true });
   }
   if (p === '/api/login' && req.method === 'POST') return login(req, env);
   if (p === '/api/logout' && req.method === 'POST') {

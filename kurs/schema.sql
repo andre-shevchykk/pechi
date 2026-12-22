@@ -58,3 +58,11 @@ CREATE TABLE IF NOT EXISTS enrollments (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, course_id)
 );
+
+-- Статистика (лічильники по днях): візити, унікальні, кліки «Купити», відкриті уроки, входи.
+CREATE TABLE IF NOT EXISTS stats (
+  day TEXT NOT NULL,
+  name TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, name)
+);
