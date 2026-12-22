@@ -2,6 +2,9 @@ name = "kurs-grubka"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
+# Власний домен курсу (домен куплений у Cloudflare, діє до 22.12.2027).
+routes = [{ pattern = "kurs.sadybaanatoliya.com", custom_domain = true }]
+
 [[rules]]
 type = "Text"
 globs = ["**/*.sql"]
