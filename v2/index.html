@@ -74,6 +74,15 @@ details.more ul{margin:4px 0 0;padding-left:20px}
 .chs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .chs button{min-height:56px;font:700 19px sans-serif;background:#f1ece8}
 .chs button[aria-pressed=true]{background:var(--fire)}
+.chipbox{margin:0 0 12px}
+.chipbox .l{font-weight:800;font-size:21px;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:56px;padding:0 16px;border:2px solid var(--line);border-radius:28px;background:#fff;font:700 19px sans-serif;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--fire);border-color:var(--fire)}
+.chip[aria-pressed=false]::before{content:'+ '}
+.chip[aria-pressed=true]::before{content:'✓ '}
+#pv img{width:100%;border:2px solid var(--line);border-radius:14px;display:block}
+#pv textarea{min-height:60vh}
 </style>
 </head>
 <body>
@@ -85,12 +94,14 @@ details.more ul{margin:4px 0 0;padding-left:20px}
     <div id="objs"></div>
   </section>
   <section class="step" id="s3">
+    <div class="chipbox"><div class="l">Що будуємо</div><div class="chips" id="chips"></div></div>
     <div class="kom" id="kom"><span class="l">Комин</span><button data-dm="-1" aria-label="менше">−</button><b id="mv"></b><button data-dm="1" aria-label="більше">+</button><div class="chs" id="chs"></div></div>
     <p class="hint">Цифри можна міняти. ✕ прибирає, якщо в людей вже є.</p>
     <div id="list"></div>
     <h2>Також</h2>
     <textarea id="extra" aria-label="Також купити"></textarea>
   </section>
+  <section class="step" id="s4"><p class="hint" id="pvh"></p><div id="pv"></div></section>
  </div>
 
  <div id="tabP" hidden>
@@ -146,11 +157,14 @@ const F=[['Без розшивки (під шпаклівку, плитку)'],[
 const FA={h:[[0,0],[5000,8000],['%',30],['%',50]],b:[['x',1],['x',1.1],['x',1.3],['x',1.5]]};
 
 const $=s=>document.getElementById(s);
-const st={tab:'M',step:1,o:-1,m:5,ch:1,items:[],po:0,pf:-1,pm:5,km:20};
+const st={tab:'M',step:1,sel:[],mode:'t',o:-1,m:5,ch:1,items:[],po:0,pf:-1,pm:5,km:20};
 const up=(v,s)=>Math.ceil(v/s-1e-9)*s;
 const num=v=>String(v).replace('.',',');
 
-$('objs').innerHTML=O.map((o,i)=>`<button class="obj" data-o="${i}">${o[0]}</button>`).join('');
+const G={bbq:['Барбекю',['bbq'],1],st:['Стільниці',['st'],0],pl:['Плита',['pl'],2],pich:['Піч',['pich','kapa'],2],kop:['Коптильня',['kop'],3],su:['Сушка',['su'],2],hr:['Груба',['hr'],1],kg:['Каміногрубка',['kg'],1],vst:['Камін-вставка',['vst'],0]};
+const MAIN=[['Барбекю',['bbq','st']],['Каміногрубка',['kg']],['Груба',['hr']],['Піч',['pich']],['Плита',['pl']],['Кутовий камін-вставка',['vst']],['Тільки комин',[]]];
+const chDef=()=>Math.max(0,...st.sel.map(g=>G[g][2]));
+$('objs').innerHTML=MAIN.map((o,i)=>`<button class="obj" data-main="${i}">${o[0]}</button>`).join('');
 $('pobjs').innerHTML=O.map((o,i)=>`<button class="obj" data-po="${i}">${o[0]}</button>`).join('');
 $('pm').innerHTML=[0,3,4,5,6,7,8,9].map(m=>`<button class="pick" data-pm="${m}">${m||'Без'}</button>`).join('');
 $('ff').innerHTML=F.map((f,i)=>`<button class="pick" data-f="${i}">${f[0]}</button>`).join('');
@@ -159,8 +173,8 @@ $('rt').textContent=RATE;$('km').textContent=KM;
 
 /* ---------- МАТЕРІАЛИ ---------- */
 function calc(){
- const o=O[st.o],t=Object.fromEntries(K.map(k=>[k,0])),x=[];
- for(const id of o[1]){const d=D[id];for(const k of K)t[k]+=d.v[k];x.push(...d.x)}
+ const t=Object.fromEntries(K.map(k=>[k,0])),x=[];
+ for(const id of st.sel.flatMap(g=>G[g][1])){const d=D[id];for(const k of K)t[k]+=d.v[k];x.push(...d.x)}
  if(st.ch&&st.m){const c=CH[st.ch];for(const k in c)t[k]+=c[k]*st.m}
  st.items=M.filter(([k])=>t[k]>0).map(([k,n,u])=>{let v=t[k];
   if(k==='vogn'||k==='cherv')v=up(v,10);else if(k==='pisok')v=Math.max(0.1,Math.ceil(v/100)/10);else v=up(v,1);
@@ -169,9 +183,9 @@ function calc(){
  drawList();
 }
 function drawList(){
- $('list').innerHTML=st.items.map((it,i)=>`<div class="row${it.on?'':' off'}"><img src="../img/${it.k}.jpg" alt=""><div><div class="nm">${it.n}</div><div class="u">${it.u}</div></div><div class="qty"><input inputmode="decimal" data-i="${i}" value="${num(it.v)}" aria-label="${it.n}, ${it.u}"><button class="x" data-x="${i}" aria-label="${it.on?'Прибрати':'Повернути'} ${it.n}">${it.on?'✕':'↺'}</button></div></div>`).join('');
+ $('list').innerHTML=st.items.map((it,i)=>`<div class="row${it.on?'':' off'}"><img src="img/${it.k}.jpg" alt=""><div><div class="nm">${it.n}</div><div class="u">${it.u}</div></div><div class="qty"><input inputmode="decimal" data-i="${i}" value="${num(it.v)}" aria-label="${it.n}, ${it.u}"><button class="x" data-x="${i}" aria-label="${it.on?'Прибрати':'Повернути'} ${it.n}">${it.on?'✕':'↺'}</button></div></div>`).join('');
 }
-const title=()=>O[st.o][0]+(st.ch&&st.m?`, комин ${st.m} м`+(st.ch>1?` (${st.ch} канали)`:''):'');
+const title=()=>(st.sel.map(g=>G[g][0]).join(' + ')||'Комин')+(st.ch&&st.m?`, комин ${st.m} м`+(st.ch>1?` (${st.ch} канали)`:''):'');
 const extras=()=>$('extra').value.split('\n').map(s=>s.trim()).filter(Boolean);
 function text(){
  return [`Список матеріалів: ${title()}`,'',...st.items.filter(i=>i.on).map(i=>`• ${i.n}: ${num(i.v)} ${i.u}`),...(extras().length?['','Також:',...extras().map(s=>'• '+s)]:[]),'',`${WHO}, ${PHONE}`].join('\n');
@@ -188,7 +202,7 @@ async function picture(){
  c.fillStyle='#a8331b';c.fillRect(0,0,W,190);
  c.fillStyle='#fff';c.font=`800 60px ${font}`;c.fillText('Що купити',60,95);
  c.font=`500 36px ${font}`;wrap(c,title(),W-120).slice(0,1).forEach(l=>c.fillText(l,60,150));
- const imgs=await Promise.all(items.map(i=>loadImg(`../img/${i.k}.jpg`)));
+ const imgs=await Promise.all(items.map(i=>loadImg(`img/${i.k}.jpg`)));
  let y=220;
  items.forEach((it,n)=>{
   if(imgs[n])c.drawImage(imgs[n],50,y,190,190);
@@ -237,19 +251,31 @@ function render(){
  const M_=st.tab==='M';$('tabM').hidden=!M_;$('tabP').hidden=M_;
  $('tM').setAttribute('aria-selected',M_);$('tP').setAttribute('aria-selected',!M_);
  if(M_){
-  ['s1','s3'].forEach(s=>$(s).classList.toggle('on',s==='s'+st.step));
+  ['s1','s3','s4'].forEach(s=>$(s).classList.toggle('on',s==='s'+st.step));
   $('back').hidden=st.step===1;
-  const hasK=O[st.o]&&O[st.o][2];$('kom').hidden=!hasK;if(hasK){$('mv').textContent=st.m?st.m+' м':'без';$('chs').hidden=!st.m;$('chs').innerHTML=[1,2,3].map(c=>`<button data-c="${c}" aria-pressed="${c===st.ch}">${c} ${c===1?'канал':'канали'}</button>`).join('')}$('hd').textContent=st.step===1?'Що будуємо?':O[st.o][0];
-  $('bar').innerHTML=st.step===3?'<button class="sec" id="shT">Надіслати текстом</button><button class="go" id="shP">Надіслати з фото</button>':'';
+  const nm=st.sel.map(g=>G[g][0]).join(' + ')||'Комин';
+  $('hd').textContent=st.step===1?'Що будуємо?':st.step===4?(st.mode==='p'?'Фото для відправки':'Текст для відправки'):'Список матеріалів';
+  if(st.step===3){$('chips').innerHTML=Object.keys(G).map(g=>`<button class="chip" data-g="${g}" aria-pressed="${st.sel.includes(g)}">${G[g][0]}</button>`).join('');$('mv').textContent=st.m?st.m+' м':'без';$('chs').hidden=!st.m;$('chs').innerHTML=[1,2,3].map(c=>`<button data-c="${c}" aria-pressed="${c===st.ch}">${c} ${c===1?'канал':'канали'}</button>`).join('')}
+  $('bar').innerHTML=st.step===4?'<button class="sec" id="pvb">‹ Назад</button><button class="go" id="send">Відправити</button>':st.step===3?'<button class="sec" id="shT">Текст</button><button class="go" id="shP">Фото</button>':'';
   $('bar').hidden=st.step===1;
  }else{
   $('back').hidden=true;$('hd').textContent='Ціна роботи';$('bar').hidden=true;$('pobjs').hidden=true;price();
  }
 }
-function go(step){st.step=step;if(step===3)calc();render();scrollTo(0,0)}
+function go(step){st.step=step;if(step===3&&!st.keep)calc();st.keep=false;render();scrollTo(0,0)}
+async function preview(mode){
+ st.mode=mode;st.step=4;render();scrollTo(0,0);
+ if(mode==='t'){$('pvh').textContent='Перевір і за потреби зміни текст. Потім натисни «Відправити».';$('pv').innerHTML='<textarea id="pvt" aria-label="Текст"></textarea>';$('pvt').value=text()}
+ else{$('pvh').textContent='Ось що отримають люди. Якщо все добре, натисни «Відправити».';$('pv').innerHTML='<p>Готую…</p>';st.blob=await picture();if(st.url)URL.revokeObjectURL(st.url);st.url=URL.createObjectURL(st.blob);$('pv').innerHTML=`<img alt="Список з фото" src="${st.url}">`}
+}
+async function send(){
+ if(st.mode==='t'){const v=$('pvt').value;if(navigator.share){try{await navigator.share({text:v});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(v);toast('Скопійовано. Встав у Viber.')}catch(e){toast('Не вдалось скопіювати')}}
+ else{const f=new File([st.blob],'materialy.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=st.url;a.download='materialy.jpg';document.body.append(a);a.click();a.remove();toast('Картинку збережено')}
+}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),2200)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.o){st.o=+d.o;st.po=st.o;st.pf=-1;const o=O[st.o];st.ch=o[2];st.m=o[2]?5:0;st.pm=st.m;go(3)}
+ if(d.main!==undefined){st.sel=[...MAIN[+d.main][1]];if(!st.sel.length){st.ch=1;st.m=5}else{st.ch=chDef();st.m=st.ch?5:0}st.pm=st.m;st.pf=-1;st.po=Math.max(0,O.findIndex(o=>o[0]===MAIN[+d.main][0]));go(3)}
+ else if(d.g){const g=d.g;st.sel=st.sel.includes(g)?st.sel.filter(x=>x!==g):[...st.sel,g];const dc=chDef();if(!st.ch||dc>st.ch)st.ch=dc||st.ch||1;if(!st.m&&st.sel.length&&dc)st.m=5;calc();render()}
  else if(d.dm){const v=Math.min(12,Math.max(0,(st.m||0)+ +d.dm));st.m=v;st.pm=v;if(v&&!st.ch)st.ch=1;calc();render()}
  else if(d.c){st.ch=+d.c;calc();render()}
  else if(d.x!==undefined){const it=st.items[+d.x];it.on=!it.on;drawList()}
@@ -258,9 +284,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.pm!==undefined){st.pm=+d.pm;price()}
  else if(d.k!==undefined){st.km=+d.k;price()}
  else if(b.id==='pobj'){$('pobjs').hidden=!$('pobjs').hidden}
-  else if(b.id==='back')go(1);
- else if(b.id==='shT')shareText();
- else if(b.id==='shP')sharePic();
+  else if(b.id==='back'){if(st.step===4){st.keep=true;go(3)}else go(1)}
+ else if(b.id==='shT')preview('t');
+ else if(b.id==='shP')preview('p');
+ else if(b.id==='send')send();
+ else if(b.id==='pvb'){st.keep=true;go(3)}
  else if(b.id==='tM'){st.tab='M';render();scrollTo(0,0)}
  else if(b.id==='tP'){st.tab='P';render();scrollTo(0,0)}
 });
