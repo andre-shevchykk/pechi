@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS enrollments (
   PRIMARY KEY (user_id, course_id)
 );
 
+-- Прогрес учня: урок пройдено (done_at) і секунда, на якій зупинився (pos)
+CREATE TABLE IF NOT EXISTS progress (
+  user_id TEXT NOT NULL,
+  lesson_id INTEGER NOT NULL,
+  done_at INTEGER,
+  pos INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, lesson_id)
+);
+
 -- Статистика (лічильники по днях): візити, унікальні, кліки «Купити», відкриті уроки, входи.
 CREATE TABLE IF NOT EXISTS stats (
   day TEXT NOT NULL,

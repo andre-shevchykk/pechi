@@ -8,20 +8,20 @@
 <body>
 <header class="top"><img class="logo" src="/logo.webp" alt="Пічник Анатолій" width="44" height="44"><b>Мої курси</b><span id="who" class="small" style="color:#fff"></span><a href="#" id="out">Вийти</a></header>
 <main>
-  <div class="layout">
-    <nav class="side" id="side"></nav>
-    <section>
-      <div class="player" id="player">
-        <div class="overlay" id="ov">Оберіть урок зліва</div>
-      </div>
-      <h2 id="ltitle" style="margin-top:16px"></h2>
-      <p id="labout"></p>
-      <div id="extra"></div>
-    </section>
-  </div>
+  <div id="view"></div>
+  <section id="lessonView" hidden>
+    <a class="back" id="lback">‹ До всіх уроків</a>
+    <div class="player" id="player">
+      <div class="overlay" id="ov"></div>
+    </div>
+    <h2 id="ltitle"></h2>
+    <p id="labout"></p>
+    <div class="acts" id="acts"></div>
+  </section>
 </main>
 <script src="/vendor/hls.min.js"></script>
 <script src="/common.js"></script>
+<script src="/tiles.js"></script>
 <script src="/kurs.js"></script>
 </body>
 </html>

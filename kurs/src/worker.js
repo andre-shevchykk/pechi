@@ -3,7 +3,7 @@
 // D1 (DB): курси, уроки, учні, доступи, сесії. R2 (MEDIA): зашифровані HLS-уроки lessons/<id уроку>/{index.m3u8,seg*.ts,enc.key}.
 
 import SCHEMA from '../schema.sql';
-import { PLANS, DEFAULT_COURSE, LESSONS, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
+import { PLANS, DEFAULT_COURSE, LESSONS, NEXT_COURSES, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
 
 const SESSION_TTL_S = 30 * 24 * 3600;
 const MEDIA_LINK_TTL_S = 4 * 3600;
@@ -62,6 +62,13 @@ async function migrate(env) {
     }
     stmts2.push(env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('content_v2', '1')"));
     await env.DB.batch(stmts2);
+  }
+  // Одноразово: чернетки наступних курсів. Якщо чернетку видалять в адмінці, вона не повернеться.
+  if (!await env.DB.prepare("SELECT 1 FROM config WHERE key = 'next_courses'").first()) {
+    await env.DB.batch([
+      ...NEXT_COURSES.map((c, i) => env.DB.prepare("INSERT OR IGNORE INTO courses (id, title, about, status, sort) VALUES (?, ?, ?, 'draft', ?)").bind(c.id, c.title, c.about, i + 1)),
+      env.DB.prepare("INSERT OR IGNORE INTO config (key, value) VALUES ('next_courses', '1')"),
+    ]);
   }
   migrated = true;
 }
@@ -230,6 +237,7 @@ async function handleAdmin(req, env, p) {
     const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE course_id = ?').bind(id).first();
     if (used.n > 0) return bad('На курсі є учні. Спершу заберіть у них доступ або зробіть курс чернеткою.');
     await env.DB.batch([
+      env.DB.prepare('DELETE FROM progress WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)').bind(id),
       env.DB.prepare('DELETE FROM lessons WHERE course_id = ?').bind(id),
       env.DB.prepare('DELETE FROM courses WHERE id = ?').bind(id),
     ]);
@@ -251,7 +259,7 @@ async function handleAdmin(req, env, p) {
     return json(200, { ok: true, id: res.meta.last_row_id });
   }
   if ((r = m(/^\/api\/admin\/lessons\/(\d+)$/)) && req.method === 'DELETE') {
-    await env.DB.prepare('DELETE FROM lessons WHERE id = ?').bind(Number(r[1])).run();
+    await env.DB.batch(['DELETE FROM progress WHERE lesson_id = ?', 'DELETE FROM lessons WHERE id = ?'].map(q => env.DB.prepare(q).bind(Number(r[1]))));
     return json(200, { ok: true });
   }
   return json(404, { error: 'not_found' });
@@ -306,6 +314,11 @@ async function handleApi(req, env, url) {
   if (p === '/api/me') {
     const courses = await allCourses(env, { withDrafts: user.role === 'admin' });
     const { results: enr } = await env.DB.prepare('SELECT course_id, plan, consult_hours FROM enrollments WHERE user_id = ?').bind(user.id).all();
+    const { results: prog } = await env.DB.prepare('SELECT lesson_id, done_at, pos, updated_at FROM progress WHERE user_id = ?').bind(user.id).all();
+    const withProgress = l => {
+      const x = prog.find(y => y.lesson_id === l.id);
+      return { ...l, done: !!x?.done_at, pos: x?.pos || 0, seenAt: x?.updated_at || 0 };
+    };
     const mine = user.role === 'admin'
       ? courses.map(c => ({ ...c, planTitle: 'Перегляд адміна', consultHoursLeft: 0 }))
       : enr.map(e => {
@@ -314,7 +327,7 @@ async function handleApi(req, env, url) {
       }).filter(Boolean);
     return json(200, {
       user: { email: user.email, name: user.name, role: user.role },
-      courses: mine.map(({ sort, price_video, price_support, price_group, ...c }) => c),
+      courses: mine.map(({ sort, price_video, price_support, price_group, ...c }) => ({ ...c, lessons: c.lessons.map(withProgress) })),
     });
   }
   if (p === '/api/heartbeat' && req.method === 'POST') {
@@ -332,6 +345,21 @@ async function handleApi(req, env, url) {
     const head = env.MEDIA && await env.MEDIA.head(`lessons/${lesson.id}/index.m3u8`);
     if (!head) return json(404, { error: 'no_video' });
     return json(200, { kind: 'hls', url: await mediaUrl(env.APP_SECRET, user.session_token, lesson.id, 'index.m3u8', MEDIA_LINK_TTL_S), watermark: user.email });
+  }
+
+  const pm = p.match(/^\/api\/lessons\/(\d+)\/progress$/);
+  if (pm && req.method === 'POST') {
+    const lesson = await lessonAccess(env, user, Number(pm[1]));
+    if (!lesson) return json(403, { error: 'no_access' });
+    const b = await readJson(req);
+    const now = Date.now();
+    // done: true/false змінює позначку, без done оновлюється лише місце зупинки
+    const done = typeof b.done === 'boolean' ? (b.done ? now : null) : undefined;
+    const pos = Number.isFinite(b.pos) ? Math.max(0, Math.floor(b.pos)) : undefined;
+    await env.DB.prepare(`INSERT INTO progress (user_id, lesson_id, done_at, pos, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+      ON CONFLICT (user_id, lesson_id) DO UPDATE SET done_at = ${done === undefined ? 'done_at' : '?3'}, pos = ${pos === undefined ? 'pos' : '?4'}, updated_at = ?5`)
+      .bind(user.id, lesson.id, done ?? null, pos ?? 0, now).run();
+    return json(200, { ok: true });
   }
 
   if (p.startsWith('/api/admin/')) {
