@@ -16,6 +16,25 @@ test('неправильний пароль не пускає', opts, async () =
   assert.equal((await loginAs('d1', 'wrong')).status, 401);
 });
 
+test('прогрес зберігається, і місце зупинки не знімає позначку', opts, async () => {
+  const { cookie } = await loginAs('d1');
+  const lesson = async () => (await req('/api/me', { cookie })).json.courses[0].lessons[0];
+  await req('/api/lessons/1/progress', { cookie, body: { done: true, pos: 0 } });
+  await req('/api/lessons/1/progress', { cookie, body: { pos: 42.7 } });
+  let l = await lesson();
+  assert.deepEqual([l.done, l.pos], [true, 42]);
+  await req('/api/lessons/1/progress', { cookie, body: { done: false } });
+  l = await lesson();
+  assert.deepEqual([l.done, l.pos], [false, 42]);
+  assert.equal((await req('/api/lessons/9999/progress', { cookie, body: { done: true } })).status, 403);
+  assert.equal((await req('/api/lessons/1/progress', { body: { done: true } })).status, 401);
+});
+
+test('чернетки курсів не видно на сайті', opts, async () => {
+  const { json } = await req('/api/catalog');
+  assert.deepEqual(json.courses.map(c => c.id), ['grubka']);
+});
+
 test('другий пристрій викидає перший, медіа старої сесії не віддається', opts, async () => {
   const a = await loginAs('d1');
   assert.equal(a.status, 200);

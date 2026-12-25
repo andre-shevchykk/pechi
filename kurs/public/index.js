@@ -1,4 +1,3 @@
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const money = v => v == null ? null : `$${Number(v)}`;
 const FEATURES = {
   video: ['Усі відеоуроки курсу, повні, без скорочень', 'Доступ на 12 місяців', 'Перегляд на одному пристрої'],
@@ -9,50 +8,60 @@ const FEATURES = {
 const track = name => { try { navigator.sendBeacon('/api/track', new Blob([JSON.stringify({ name })], { type: 'application/json' })); } catch {} };
 track('view');
 try { const d = new Date().toISOString().slice(0, 10); if (localStorage.seen !== d) { localStorage.seen = d; track('view_new'); } } catch {}
+function band(cls, id) {
+  const s = el('section', 'band ' + cls), w = el('div', 'w');
+  if (id) s.id = id;
+  s.append(w);
+  return [s, w];
+}
 fetch('/api/catalog').then(r => r.json()).then(d => {
-  const box = document.getElementById('courses'), chips = document.getElementById('chips');
-  const shown = d.courses.filter(c => c.status !== 'draft');
-  // Курсів небагато: замість «чіпів» — одна/кілька великих кнопок курсу вгорі.
-  const big = document.getElementById('bigcta');
-  // Один курс: кнопки зверху не потрібні (курс одразу нижче). Кілька курсів: великі кнопки-переходи.
-  for (const c of shown.length > 1 ? shown.filter(c => c.status === 'open') : []) {
-    const a = el('a', 'bigbtn'); a.href = '#c-' + c.id;
-    a.append(el('b', null, c.title), el('span', null, c.about || 'Дивитися програму'));
-    big.append(a);
+  const box = document.getElementById('courses');
+  const shown = d.courses.filter(c => c.status !== 'draft'), opened = shown.filter(c => c.status === 'open');
+  // Кілька курсів: плитки з фото. Один курс: плитки не потрібні, програма одразу нижче.
+  const many = shown.length > 1;
+  document.getElementById('kursy').hidden = !many;
+  for (const c of many ? shown : []) {
+    const open = c.status === 'open';
+    const t = courseTile(c, open ? 'a' : 'div');
+    if (open) {
+      t.href = '#c-' + c.id;
+      const prices = ['video', 'support', 'group'].map(k => c['price_' + k]).filter(Boolean);
+      t.querySelector('.body').append(el('span', 'go', `Уроків: ${c.lessons.length}${prices.length ? ` · від ${money(Math.min(...prices))}` : ''} ›`));
+    } else t.querySelector('.pic').append(el('span', 'tag', 'Скоро'));
+    document.getElementById('tiles').append(t);
   }
-  if (shown.length < 2) chips.hidden = true;
-  for (const c of d.courses) {
-    const a = el('a', 'chip', c.status === 'soon' ? `${c.title} · скоро` : c.title); a.href = '#c-' + c.id; chips.append(a);
-    const sec = el('section', 'course'); sec.id = 'c-' + c.id;
-    sec.append(el('h2', null, c.title));
-    if (c.status === 'soon') sec.append(el('span', 'tag', 'Скоро'));
-    if (c.about) sec.append(el('p', 'lead', c.about));
-    if (c.lessons.length) {
-      const box2 = el('div', 'lessons');
-      for (const l of c.lessons) {
-        const d2 = el('details', 'lesson');
-        d2.addEventListener('toggle', () => { if (d2.open) track('lesson_open'); });
-        d2.append(el('summary', null, `Урок ${l.num}. ${l.title}`), el('p', null, l.about || 'Повне відео без скорочень.'));
-        box2.append(d2);
-      }
-      sec.append(box2);
+  document.getElementById('soonNote').hidden = !shown.some(c => c.status === 'soon');
+  if (opened[0]) {
+    const go = (cls, text, href) => { const a = el('a', cls, text); a.href = href; document.getElementById('heroActs').append(a); };
+    go('btn', many ? 'Обрати курс' : 'Дивитися уроки', many ? '#kursy' : '#c-' + opened[0].id);
+    go('btn ghost', 'Ціни', '#p-' + opened[0].id);
+  }
+  for (const c of opened) {
+    const [sec, w] = band('', 'c-' + c.id);
+    w.append(el('h2', null, c.title));
+    if (c.about) w.append(el('p', 'lead', c.about));
+    const lessons = el('div', 'lessons');
+    for (const l of c.lessons) {
+      const d2 = el('details', 'lesson'), sm = el('summary');
+      d2.addEventListener('toggle', () => { if (d2.open) track('lesson_open'); });
+      sm.append(el('i', null, l.num), el('span', null, l.title));
+      d2.append(sm, el('p', null, l.about || 'Повне відео без скорочень.'));
+      lessons.append(d2);
     }
-    if (c.status === 'open') {
-      const plans = el('div', 'plans');
-      for (const [key, plan] of Object.entries(d.plans)) {
-        const pr = money(c['price_' + key]);
-        if (!pr) continue;
-        const card = el('div', 'plan' + (key === 'support' ? ' best' : ''));
-        if (key === 'support') card.append(el('span', 'tag', 'Найкраще для першої роботи'));
-        card.append(el('h3', null, key === 'support' ? 'Курс + супровід Анатолія' : plan.title), el('div', 'price', pr));
-        const ul = el('ul'); for (const f of FEATURES[key]) ul.append(el('li', null, f));
-        const btn = el('a', 'btn' + (key === 'support' ? '' : ' ghost'), 'Купити'); btn.href = '#buy'; btn.onclick = () => track('buy_' + key);
-        card.append(ul, btn); plans.append(card);
-      }
-      sec.append(plans);
-    } else {
-      sec.append(el('p', 'small', 'Хочете дізнатися першим? Напишіть нам, і ми повідомимо про старт.'));
+    w.append(lessons);
+
+    const [psec, pw] = band('dark', 'p-' + c.id), plans = el('div', 'plans');
+    for (const [key, plan] of Object.entries(d.plans)) {
+      const pr = money(c['price_' + key]);
+      if (!pr) continue;
+      const card = el('div', 'plan' + (key === 'support' ? ' best' : ''));
+      if (key === 'support') card.append(el('span', 'tag', 'Найкраще для першої роботи'));
+      card.append(el('h3', null, key === 'support' ? 'Курс + супровід Анатолія' : plan.title), el('div', 'price', pr));
+      const ul = el('ul'); for (const f of FEATURES[key]) ul.append(el('li', null, f));
+      const btn = el('a', 'btn' + (key === 'support' ? '' : ' ghost'), 'Купити'); btn.href = '#buy'; btn.onclick = () => track('buy_' + key);
+      card.append(ul, btn); plans.append(card);
     }
-    box.append(sec);
+    pw.append(el('h2', null, opened.length > 1 ? `Ціни: ${c.title}` : 'Оберіть тариф'), plans);
+    box.append(sec, psec);
   }
 });

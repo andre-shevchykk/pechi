@@ -6,21 +6,43 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top"><img class="logo" src="/logo.webp" alt="Пічник Анатолій" width="44" height="44"><b>Пічник Анатолій · Курси</b><a href="/login">Увійти</a></header>
+<header class="top"><img class="logo" src="/logo.webp" alt="" width="52" height="52"><b>Пічник Анатолій · Курси</b><a href="/login">Увійти</a></header>
 <main>
-  <section class="hero">
-    <h1>Курси кладки від майстра Анатолія</h1>
-    <p>Груби, каміни, печі й комини. Справжні обʼєкти з Нововолинська, порядовки, списки матеріалів і пряма допомога майстра, коли щось не виходить.</p>
-  </section>
-  <div class="bigcta" id="bigcta"></div>
-  <nav class="chips" id="chips"></nav>
+  <section class="hero dark"><div class="w">
+    <div>
+      <h1>Курси кладки від майстра Анатолія</h1>
+      <p class="lead">Груби, каміни, печі й комини. Справжні обʼєкти з Нововолинська, порядовки, списки матеріалів і пряма допомога майстра, коли щось не виходить.</p>
+      <div class="acts" id="heroActs"></div>
+      <div class="facts"><span><b>40+ років</b>стажу майстра</span><span><b>12 місяців</b>доступу до курсу</span><span><b>Телефон</b>або компʼютер, у своєму темпі</span></div>
+    </div>
+    <img src="/img/hero.webp" alt="Майстер біля складеної печі з вогнем" width="900" height="900">
+  </div></section>
+
+  <section class="band dark" id="kursy" hidden><div class="w">
+    <h2>Оберіть курс</h2>
+    <div class="tiles" id="tiles"></div>
+    <p class="small" id="soonNote" hidden>Курси з позначкою «Скоро» ще готуємо. Хочете дізнатися першим? Напишіть нам, і ми повідомимо про старт.</p>
+  </div></section>
+
   <div id="courses"></div>
 
-  <h2 id="buy">Як купити</h2>
-  <p>Напишіть у Viber або Telegram, оплатіть зручним способом. Протягом дня ви отримаєте логін і пароль на email. Якщо у вас уже є акаунт, новий курс просто зʼявиться у вашому кабінеті.</p>
-  <p>Дзвінки з майстром не «коли захотілося»: час узгоджується заздалегідь, у вільні години Анатолія. Власники тарифу «Повний супровід» записуються першими.</p>
-  <p class="note">Відео дивиться тільки власник акаунта: один пристрій одночасно, на відео видно ваш email. Якщо зайти з іншого пристрою, попередній вийде.</p>
+  <section class="band brick" id="buy"><div class="w">
+    <h2>Як купити</h2>
+    <ol class="how">
+      <li>Напишіть нам у Viber або зателефонуйте.</li>
+      <li>Оплатіть зручним способом.</li>
+      <li>Протягом дня отримаєте логін і пароль на email. Якщо акаунт уже є, новий курс зʼявиться у вашому кабінеті.</li>
+    </ol>
+    <div class="acts">
+      <a class="btn vib" href="viber://chat?number=%2B380678014880">Написати у Viber</a>
+      <a class="btn call" href="tel:+380678014880">Подзвонити 067 801 48 80</a>
+    </div>
+    <p>Дзвінки з майстром узгоджуємо заздалегідь, у вільні години Анатолія. Власники тарифу «Повний супровід» записуються першими.</p>
+    <p>Відео дивиться тільки власник акаунта: один пристрій одночасно, на відео видно ваш email. Якщо зайти з іншого пристрою, попередній вийде.</p>
+  </div></section>
 </main>
+<footer>Пічник Анатолій · Нововолинськ · <a href="https://sadybaanatoliya.com">sadybaanatoliya.com</a></footer>
+<script src="/tiles.js"></script>
 <script src="/index.js"></script>
 </body>
 </html>

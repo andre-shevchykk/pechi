@@ -1,5 +1,5 @@
 const player = document.getElementById('player');
-let hls = null, wmTimer = null, me = null;
+let hls = null, wmTimer = null, me = null, current = null;
 
 function kick(reason) {
   stop();
@@ -37,12 +37,9 @@ function fsButton() {
 
 async function play(lesson) {
   stop(); overlay('Завантаження…');
-  document.getElementById('ltitle').textContent = `Урок ${lesson.num}. ${lesson.title}`;
-  document.getElementById('labout').textContent = lesson.about || '';
-  document.querySelectorAll('.side button').forEach(b => b.setAttribute('aria-current', b.dataset.id == lesson.id));
   let src;
-  try { src = await api(`/api/lessons/${lesson.id}/play`); }
-  catch (e) { if (e.status === 401) return kick(e.code); return overlay(e.code === 'no_video' ? 'Це відео ще готується' : 'Немає доступу до уроку'); }
+  try { src = await api(`/api/lessons/${lesson.id}/play`); if (current !== lesson) return; }
+  catch (e) { if (current !== lesson) return; if (e.status === 401) return kick(e.code); return overlay(e.code === 'no_video' ? 'Це відео ще готується' : 'Немає доступу до уроку'); }
   overlay('');
   if (src.kind === 'bunny') {
     const f = document.createElement('iframe');
@@ -54,6 +51,9 @@ async function play(lesson) {
     v.setAttribute('controlsList', 'nodownload nofullscreen noremoteplayback');
     v.disablePictureInPicture = true;
     v.oncontextmenu = e => e.preventDefault();
+    v.addEventListener('loadedmetadata', () => { if (lesson.pos > 5 && lesson.pos < v.duration - 15) v.currentTime = lesson.pos; });
+    v.addEventListener('pause', savePos);
+    v.addEventListener('ended', () => setDone(lesson, true).then(() => { if (current === lesson) drawActs(lesson); }).catch(() => {}));
     player.prepend(v);
     if (window.Hls && Hls.isSupported()) {
       hls = new Hls({ xhrSetup: x => { x.withCredentials = true; } });
@@ -68,38 +68,118 @@ async function play(lesson) {
 }
 
 async function checkSession() {
-  try { await api('/api/heartbeat', {}); } catch (e) { if (e.status === 401) kick(e.code); }
+  try { await api('/api/heartbeat', {}); } catch (e) { if (current !== lesson) return; if (e.status === 401) kick(e.code); }
 }
 
-function showExtra(course) {
-  const extra = document.getElementById('extra');
-  extra.textContent = '';
-  if (course.consultHoursLeft > 0) {
-    const n = document.createElement('p'); n.className = 'note';
-    n.textContent = `Супровід майстра Анатолія по курсу «${course.title}»: залишилось дзвінків: ${course.consultHoursLeft}. Напишіть у Viber, щоб домовитись про час: дзвінки за попереднім записом, у вільні години майстра. Фото кладки покажете під час дзвінка.`;
-    extra.append(n);
+// ---------- прогрес ----------
+async function setDone(l, done) {
+  await api(`/api/lessons/${l.id}/progress`, { done, ...(done ? { pos: 0 } : {}) });
+  l.done = done; if (done) l.pos = 0;
+  l.seenAt = Date.now();
+}
+// Місце зупинки: щоб наступного разу відео продовжилось звідти.
+function savePos() {
+  const v = player.querySelector('video'), l = current;
+  if (!v || !l || v.ended || v.currentTime < 5) return;
+  const pos = Math.floor(v.currentTime);
+  if (pos === l.pos) return;
+  l.pos = pos; l.seenAt = Date.now();
+  api(`/api/lessons/${l.id}/progress`, { pos }).catch(() => {});
+}
+const doneCount = c => c.lessons.filter(l => l.done).length;
+// Що дивитись далі: недодивлений останнім урок, інакше перший непройдений.
+const nextLesson = c => {
+  const open = c.lessons.filter(l => !l.done);
+  return open.filter(l => l.pos > 0).sort((a, b) => b.seenAt - a.seenAt)[0] || open[0];
+};
+function progress(c) {
+  const n = doneCount(c), all = c.lessons.length, box = el('div', 'prog', `Пройдено уроків: ${n} з ${all}`);
+  const bar = el('div', 'bar'), i = el('i'); i.style.width = (all ? n / all * 100 : 0) + '%';
+  bar.append(i); box.append(bar);
+  return box;
+}
+function link(cls, text, href) { const a = el('a', cls, text); a.href = href; return a; }
+
+// ---------- екрани: мої курси → уроки курсу → один урок ----------
+const view = document.getElementById('view'), lessonView = document.getElementById('lessonView');
+function showCourses() {
+  view.append(el('h2', null, 'Мої курси'));
+  if (!me.courses.length) view.append(el('p', null, 'У вас ще немає відкритих курсів.'));
+  const tiles = el('div', 'tiles');
+  for (const c of me.courses) {
+    const t = courseTile(c, 'div'), body = t.querySelector('.body');
+    if (c.lessons.length) body.append(progress(c), link('btn', 'Відкрити курс', '#kurs-' + c.id));
+    else t.querySelector('.pic').append(el('span', 'tag', 'Уроки готуються'));
+    tiles.append(t);
   }
+  view.append(tiles);
+}
+function showCourse(c) {
+  if (me.courses.length > 1) view.append(link('back', '‹ Мої курси', '#kursy'));
+  view.append(el('h2', null, c.title), progress(c));
+  const next = nextLesson(c), started = c.lessons.some(l => l.done || l.pos);
+  if (next) {
+    const a = el('div', 'acts');
+    a.append(link('btn', `${started ? 'Продовжити' : 'Почати'}: урок ${next.num}. ${next.title}`, '#urok-' + next.id));
+    view.append(a);
+  } else if (c.lessons.length) view.append(el('p', 'finish', 'Вітаємо! Ви пройшли весь курс. Уроки можна передивлятися, поки діє доступ.'));
+  const steps = el('div', 'steps');
+  for (const l of c.lessons) {
+    const s = link('step' + (l.done ? ' done' : '') + (l === next ? ' next' : ''), null, '#urok-' + l.id), t = el('span', null, l.title);
+    if (l.done) t.append(el('small', null, 'Пройдено'));
+    else if (l.pos) t.append(el('small', null, `Зупинились на ${Math.floor(l.pos / 60)}:${String(l.pos % 60).padStart(2, '0')}`));
+    s.append(el('span', 'n', l.done ? '✓' : l.num), t); steps.append(s);
+  }
+  view.append(steps);
+  if (c.consultHoursLeft > 0) view.append(el('p', 'note', `Супровід майстра Анатолія: залишилось дзвінків: ${c.consultHoursLeft}. Напишіть у Viber, щоб домовитись про час: дзвінки за попереднім записом, у вільні години майстра. Фото кладки покажете під час дзвінка.`));
+}
+function drawActs(l) {
+  const c = me.courses.find(x => x.lessons.includes(l)), next = c.lessons[c.lessons.indexOf(l) + 1];
+  const after = next ? '#urok-' + next.id : '#kurs-' + c.id, box = document.getElementById('acts');
+  box.replaceChildren();
+  if (l.done) {
+    const undo = el('button', 'btn ghost', '✓ Пройдено (зняти позначку)');
+    undo.onclick = () => setDone(l, false).then(() => drawActs(l)).catch(saveFailed);
+    box.append(link('btn', next ? `Далі: урок ${next.num}. ${next.title}` : 'До всіх уроків', after), undo);
+  } else {
+    const ok = el('button', 'btn', next ? '✓ Урок пройдено, далі' : '✓ Урок пройдено');
+    ok.onclick = () => setDone(l, true).then(() => { location.hash = after; }).catch(saveFailed);
+    box.append(ok);
+  }
+}
+function saveFailed(e) {
+  if (e.status === 401) return kick(e.code);
+  const box = document.getElementById('acts');
+  box.querySelector('.err')?.remove();
+  box.append(el('p', 'err', 'Не вдалося зберегти. Перевірте інтернет і натисніть ще раз.'));
+}
+function showLesson(c, l) {
+  current = l;
+  document.getElementById('lback').href = '#kurs-' + c.id;
+  document.getElementById('ltitle').textContent = `Урок ${l.num}. ${l.title}`;
+  document.getElementById('labout').textContent = l.about || '';
+  drawActs(l);
+  play(l);
+}
+function route() {
+  savePos(); stop(); current = null; view.replaceChildren();
+  const [, kind, id] = location.hash.match(/^#(kurs|urok)-([\w-]+)$/) || [];
+  const c = me.courses.find(x => kind === 'kurs' ? x.id === id : x.lessons.some(l => String(l.id) === id));
+  lessonView.hidden = !(c && kind === 'urok'); view.hidden = !lessonView.hidden;
+  if (c && kind === 'urok') showLesson(c, c.lessons.find(l => String(l.id) === id));
+  else if (c || me.courses.length === 1) showCourse(c || me.courses[0]);
+  else showCourses();
+  scrollTo(0, 0);
 }
 
 (async () => {
   try { me = await api('/api/me'); } catch (e) { return kick(e.code); }
   document.getElementById('who').textContent = me.user.email;
-  const side = document.getElementById('side');
-  if (!me.courses.length) { side.textContent = 'У вас ще немає відкритих курсів.'; overlay('Курсів поки немає'); }
-  for (const c of me.courses) {
-    const h = document.createElement('h3'); h.textContent = c.title; side.append(h);
-    const plan = document.createElement('div'); plan.className = 'small'; plan.textContent = c.planTitle; plan.style.margin = '-4px 0 8px'; side.append(plan);
-    for (const l of c.lessons) {
-      const b = document.createElement('button');
-      b.dataset.id = l.id; b.textContent = `${l.num}. ${l.title}`;
-      b.onclick = () => { play({ ...l, id: l.id, num: l.num }); showExtra(c); };
-      side.append(b);
-    }
-  }
-  if (me.courses[0]) showExtra(me.courses[0]);
+  addEventListener('hashchange', route);
+  route();
   // Перевірка кожні 20 с: якщо хтось увійшов з іншого пристрою, тут відео зупиниться.
-  setInterval(checkSession, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
+  setInterval(() => { checkSession(); savePos(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); else checkSession(); });
 })();
 
 document.getElementById('out').onclick = async e => { e.preventDefault(); await api('/api/logout', {}).catch(() => {}); location.href = '/login'; };
