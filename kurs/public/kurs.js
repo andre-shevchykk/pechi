@@ -109,7 +109,7 @@ function showCourses() {
   for (const c of me.courses) {
     const t = courseTile(c, 'div'), body = t.querySelector('.body');
     if (c.lessons.length) body.append(progress(c), link('btn', 'Відкрити курс', '#kurs-' + c.id));
-    else body.append(el('span', 'tag', 'Уроки готуються'));
+    else t.querySelector('.pic').append(el('span', 'tag', 'Уроки готуються'));
     tiles.append(t);
   }
   view.append(tiles);

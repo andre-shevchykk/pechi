@@ -3,6 +3,6 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 function courseTile(c, tag) {
   const t = el(tag, 'tile'), pic = el('div', 'pic'), body = el('div', 'body'), img = el('img');
   img.src = `/img/${c.id}.webp`; img.alt = ''; img.onerror = () => img.remove();
-  pic.append(img); body.append(el('b', null, c.title), el('p', null, c.about)); t.append(pic, body);
+  pic.append(img, el('b', null, c.title)); body.append(el('p', null, c.about)); t.append(pic, body);
   return t;
 }
