@@ -146,6 +146,7 @@ section{padding:64px 0}
 .lb.vd .t{padding-right:230px;font-size:17px}.lb.vd.pz:after{content:'▶';position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:96px;height:96px;border-radius:50%;background:#000a;color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;padding-left:8px;box-sizing:border-box;pointer-events:none;z-index:1}
 .lb .pg{display:none;position:absolute;left:0;right:0;bottom:104px;height:14px;background:#fff3;z-index:2;cursor:pointer}.lb.vd .pg{display:block}.lb .pg i{display:block;height:100%;width:0;background:var(--fire)}.lb .l{left:8px;top:50%}.lb .r{right:8px;top:50%}
 .lb .c{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:15px}
+.lb .callb{position:absolute;right:12px;bottom:124px;z-index:3;display:flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:26px;background:var(--fire);color:#1b0f08;font:700 18px Rubik,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 16px #0008}.lb .callb svg{width:20px;height:20px}
 .gfoot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
 .gnav{display:flex;gap:10px}
 .gnav button{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:none;color:var(--ink);font-size:24px;cursor:pointer}
@@ -339,7 +340,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 
 <div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar" id="endBar"></nav>
-<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><video id="lbv" playsinline preload="none"></video><button class="s" id="lbs" type="button"></button><div class="pg" id="lbp"><i id="lbpi"></i></div><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div></div>
+<div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><video id="lbv" playsinline preload="none"></video><button class="s" id="lbs" type="button"></button><div class="pg" id="lbp"><i id="lbpi"></i></div><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div><a class="callb" id="lbcall" href="tel:+380678014880">Подзвонити майстру</a></div>
 </div>
 
 <script>
@@ -365,6 +366,7 @@ const btn=k=>`<a class="btn ${B[k][0]}" href="${B[k][1]}">${I[k]}${B[k][2]}</a>`
 hFb.href=FB;hFb.innerHTML=I.fb+'Наші роботи';hYt.href=YT;hYt.innerHTML=I.yt+'YouTube';
 
 fbMore.href=FB;
+lbcall.innerHTML=I.call+'Подзвонити майстру';lbcall.onclick=e=>e.stopPropagation();
 endBar.innerHTML=['<a class="btn call" href="tel:+380678014880">'+I.call+'Подзвонити</a>','<a class="btn vib" href="viber://chat?number=%2B380678014880">'+I.vib+'Viber</a>','<a class="btn fb" href="'+FB+'">'+I.fb+'Наші роботи ›</a>',btn('yt')].join('');
 const chk=()=>endBar.classList.toggle('on',scrollY+innerHeight>=document.documentElement.scrollHeight-40);
 addEventListener('scroll',chk,{passive:true});chk();
