@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashPassword, safeEqual, signMedia, rewritePlaylist, bunnyEmbedUrl, genPassword } from '../src/lib.js';
+import { hashPassword, safeEqual, signMedia, rewritePlaylist, bunnyEmbedUrl, genPassword, trackAllowed } from '../src/lib.js';
 
 test('хеш пароля стабільний для тієї ж солі і різний для іншого пароля', async () => {
   const a = await hashPassword('pass1234', 'salt');
@@ -26,4 +26,12 @@ test('Bunny embed URL', async () => {
 
 test('пароль 10 символів без схожих літер', () => {
   assert.match(genPassword(), /^[a-hj-km-np-z2-9]{10}$/);
+});
+
+test('ліміт подій лічильника: 30 за хвилину з однієї адреси', () => {
+  const t = 1_000_000;
+  for (let i = 0; i < 30; i++) assert.equal(trackAllowed('1.1.1.1', t), true);
+  assert.equal(trackAllowed('1.1.1.1', t + 1000), false);
+  assert.equal(trackAllowed('2.2.2.2', t + 1000), true);
+  assert.equal(trackAllowed('1.1.1.1', t + 61000), true);
 });
