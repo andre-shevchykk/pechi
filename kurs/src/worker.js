@@ -3,7 +3,7 @@
 // D1 (DB): курси, уроки, учні, доступи, сесії. R2 (MEDIA): зашифровані HLS-уроки lessons/<id уроку>/{index.m3u8,seg*.ts,enc.key}.
 
 import SCHEMA from '../schema.sql';
-import { PLANS, DEFAULT_COURSE, LESSONS, NEXT_COURSES, hashPassword, safeEqual, genPassword, randomToken, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
+import { PLANS, DEFAULT_COURSE, LESSONS, NEXT_COURSES, hashPassword, safeEqual, genPassword, randomToken, trackAllowed, signMedia, mediaUrl, rewritePlaylist, bunnyEmbedUrl, parseCookies } from './lib.js';
 
 const SESSION_TTL_S = 30 * 24 * 3600;
 const MEDIA_LINK_TTL_S = 4 * 3600;
@@ -280,6 +280,8 @@ async function handleApi(req, env, url) {
     return json(200, { plans: PLANS, courses });
   }
   if (p === '/api/track' && req.method === 'POST') {
+    // Захист від ботів: не більше 30 подій за хвилину з однієї адреси (у памʼяті, без запису в базу).
+    if (!trackAllowed(req.headers.get('CF-Connecting-IP') || 'local')) return json(429, { error: 'too_many' });
     const { name } = await readJson(req);
     if (!TRACK_NAMES.has(name)) return json(400, { error: 'bad_event' });
     await bump(env, name);

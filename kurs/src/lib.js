@@ -111,3 +111,13 @@ export function parseCookies(header) {
   }
   return out;
 }
+
+// Простий лічильник у памʼяті екземпляра Worker: нічого не пише в D1, тому бот не витрачає квоту бази.
+const trackHits = new Map();
+const TRACK_LIMIT = 30, TRACK_WINDOW_MS = 60 * 1000;
+export function trackAllowed(ip, now = Date.now()) {
+  if (trackHits.size > 5000) trackHits.clear();
+  const h = trackHits.get(ip);
+  if (!h || now - h.start > TRACK_WINDOW_MS) { trackHits.set(ip, { start: now, n: 1 }); return true; }
+  return ++h.n <= TRACK_LIMIT;
+}
