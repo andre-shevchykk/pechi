@@ -1,0 +1,17 @@
+# Робоча програма «Наш бізнес» (Andre і тато). Дані лише в D1, вхід за кодом.
+name = "nash-biznes"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "robota.sadybaanatoliya.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/setup"]
+
+# Базу створює сам wrangler під час першого розгортання.
+[[d1_databases]]
+binding = "DB"
+database_name = "nash-biznes"
