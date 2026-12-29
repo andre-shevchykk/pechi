@@ -81,6 +81,17 @@ details.more ul{margin:4px 0 0;padding-left:20px}
 .chip[aria-pressed=true]{background:var(--fire);border-color:var(--fire)}
 .chip[aria-pressed=false]::before{content:'+ '}
 .chip[aria-pressed=true]::before{content:'✓ '}
+.tool{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:68px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;font:700 21px/1.2 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}
+.tool i{width:40px;height:40px;border:3px solid #b8aea6;border-radius:10px;display:grid;place-items:center;font:800 26px/1 sans-serif;color:var(--ink)}
+.tool[aria-checked=true] i{background:var(--fire);border-color:var(--fire)}
+.tool[aria-checked=true] i::before{content:'✓'}
+.tool[aria-checked=true] span{color:var(--mut)}
+.trow{display:flex;align-items:center}.trow .x{flex:none}
+.left{font-weight:800;font-size:22px;margin:0 0 4px}
+.add{display:flex;gap:8px;margin:20px 0 0}
+.add input{flex:1;min-height:60px;font:19px -apple-system,system-ui,sans-serif;padding:0 14px;border:2px solid var(--line);border-radius:14px;color:var(--ink)}
+.add input:focus{outline:none;border-color:var(--brick)}
+.add button{min-height:60px;padding:0 18px;border:0;border-radius:14px;background:var(--fire);color:var(--ink);font:700 19px sans-serif}
 #pv img{width:100%;border:2px solid var(--line);border-radius:14px;display:block}
 #pv textarea{min-height:60vh}
 </style>
@@ -104,6 +115,13 @@ details.more ul{margin:4px 0 0;padding-left:20px}
   <section class="step" id="s4"><p class="hint" id="pvh"></p><div id="pv"></div></section>
  </div>
 
+ <div id="tabT" hidden>
+  <p class="left" id="tl" role="status"></p>
+  <p class="hint">Поклав у машину, постав галочку.</p>
+  <div id="tools"></div>
+  <form class="add" id="tf"><input id="tn" placeholder="Дописати своє" aria-label="Дописати інструмент" enterkeyhint="done"><button>Додати</button></form>
+ </div>
+
  <div id="tabP" hidden>
   <div class="res" id="res"></div>
   <h2>Обʼєкт</h2>
@@ -121,6 +139,7 @@ details.more ul{margin:4px 0 0;padding-left:20px}
 <div class="bar" id="bar"></div>
 <nav role="tablist">
   <button role="tab" id="tM" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Матеріали</button>
+  <button role="tab" id="tT" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18M12 11v4"/></svg>Інструменти</button>
   <button role="tab" id="tP" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg>Ціна</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
@@ -156,6 +175,15 @@ const F=[['Без розшивки (під шпаклівку, плитку)'],[
 // правило Andre: від ціни без розшивки; проста +30%, під прутик +50%; клей для груб +5–8 тис, для інших +10%
 const FA={h:[[0,0],[5000,8000],['%',30],['%',50]],b:[['x',1],['x',1.1],['x',1.3],['x',1.5]]};
 
+// ІНСТРУМЕНТИ НА РОБОТУ: [розділ, [що взяти]]. Список міняти тут:
+const TOOLS=[
+ ['Кладка',['Кельма','Молоток-кирочка','Гумовий молоток','Рівень довгий','Рівень короткий','Висок','Шнур','Рулетка','Кутник (косинець)','Олівець, маркер','Правило','Розшивка для швів','Прутики для швів']],
+ ['Електроінструмент',['Болгарка','Диски по каменю','Диски по металу','Перфоратор, бури','Шуруповерт, біти','Міксер для розчину','Подовжувач']],
+ ['Розчин',['Відра','Корито або тачка','Лопата','Сито для піску','Шпателі','Губка, щітка']],
+ ['Метал і дріт',['Плоскогубці, кусачки','Викрутки, ключі','Молоток']],
+ ['Захист і одяг',['Рукавиці','Окуляри','Маска від пилу','Навушники','Робочий одяг, взуття']],
+ ['Інше',['Драбина','Плівка застелити','Мішки на сміття','Ліхтар','Вода, їжа','Зарядка до телефону']]
+];
 const $=s=>document.getElementById(s);
 const st={tab:'M',step:1,sel:[],mode:'t',o:-1,m:5,ch:1,items:[],po:0,pf:-1,pm:5,km:20};
 const up=(v,s)=>Math.ceil(v/s-1e-9)*s;
@@ -246,10 +274,23 @@ function price(){
  document.querySelectorAll('[data-po]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.po===st.po));
 }
 
+/* ---------- ІНСТРУМЕНТИ ---------- */
+const tl=(()=>{try{return JSON.parse(localStorage.getItem('pich-tools'))||{}}catch(e){return {}}})();
+tl.on=tl.on||[];tl.my=tl.my||[];
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const tsave=()=>{try{localStorage.setItem('pich-tools',JSON.stringify(tl))}catch(e){}};
+function drawTools(){
+ const all=[...TOOLS.flatMap(t=>t[1]),...tl.my],left=all.filter(n=>!tl.on.includes(n)).length;
+ const row=(n,my)=>`<div class="trow"><button class="tool" role="checkbox" data-t="${esc(n)}" aria-checked="${tl.on.includes(n)}"><i></i><span>${esc(n)}</span></button>${my?`<button class="x" data-tx="${esc(n)}" aria-label="Прибрати ${esc(n)}">✕</button>`:''}</div>`;
+ $('tools').innerHTML=[...TOOLS,...(tl.my.length?[['Дописане',tl.my]]:[])].map(([h,a])=>`<h2>${h}</h2>`+a.map(n=>row(n,h==='Дописане')).join('')).join('');
+ $('tl').textContent=left?`Лишилось взяти: ${left} з ${all.length}`:'Усе взяв, можна їхати';
+}
+$('tf').addEventListener('submit',e=>{e.preventDefault();const n=$('tn').value.trim();if(!n)return;
+ if(TOOLS.some(t=>t[1].includes(n))||tl.my.includes(n))toast('Таке вже є в списку');else{tl.my.push(n);tsave();drawTools()}$('tn').value=''});
+
 /* ---------- ЕКРАНИ ---------- */
 function render(){
- const M_=st.tab==='M';$('tabM').hidden=!M_;$('tabP').hidden=M_;
- $('tM').setAttribute('aria-selected',M_);$('tP').setAttribute('aria-selected',!M_);
+ const M_=st.tab==='M';for(const t of ['M','T','P']){$('tab'+t).hidden=st.tab!==t;$('t'+t).setAttribute('aria-selected',st.tab===t)}
  if(M_){
   ['s1','s3','s4'].forEach(s=>$(s).classList.toggle('on',s==='s'+st.step));
   $('back').hidden=st.step===1;
@@ -258,6 +299,8 @@ function render(){
   if(st.step===3){$('chips').innerHTML=Object.keys(G).map(g=>`<button class="chip" data-g="${g}" aria-pressed="${st.sel.includes(g)}">${G[g][0]}</button>`).join('');$('mv').textContent=st.m?st.m+' м':'без';$('chs').hidden=!st.m;$('chs').innerHTML=[1,2,3].map(c=>`<button data-c="${c}" aria-pressed="${c===st.ch}">${c} ${c===1?'канал':'канали'}</button>`).join('')}
   $('bar').innerHTML=st.step===4?'<button class="sec" id="pvb">‹ Назад</button><button class="go" id="send">Відправити</button>':st.step===3?'<button class="sec" id="shT">Текст</button><button class="go" id="shP">Фото</button>':'';
   $('bar').hidden=st.step===1;
+ }else if(st.tab==='T'){
+  $('back').hidden=true;$('hd').textContent='Що взяти на роботу';$('bar').hidden=false;$('bar').innerHTML='<button class="sec" id="tclr">Зняти всі галочки</button>';drawTools();
  }else{
   $('back').hidden=true;$('hd').textContent='Ціна роботи';$('bar').hidden=true;$('pobjs').hidden=true;price();
  }
@@ -290,10 +333,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='send')send();
  else if(b.id==='pvb'){st.keep=true;go(3)}
  else if(b.id==='tM'){st.tab='M';render();scrollTo(0,0)}
+ else if(d.t!==undefined){tl.on=tl.on.includes(d.t)?tl.on.filter(n=>n!==d.t):[...tl.on,d.t];tsave();drawTools()}
+ else if(d.tx!==undefined){tl.my=tl.my.filter(n=>n!==d.tx);tl.on=tl.on.filter(n=>n!==d.tx);tsave();drawTools()}
+ else if(b.id==='tclr'){tl.on=[];tsave();drawTools();scrollTo(0,0)}
+ else if(b.id==='tT'){st.tab='T';render();scrollTo(0,0)}
  else if(b.id==='tP'){st.tab='P';render();scrollTo(0,0)}
 });
 $('list').addEventListener('input',e=>{const i=e.target.dataset.i;if(i===undefined)return;const v=parseFloat(e.target.value.replace(',','.'));st.items[+i].v=isNaN(v)?0:v});
-if(!/[?&]cina/.test(location.search)){document.querySelector('nav').hidden=true;document.documentElement.style.setProperty('--tabs','env(safe-area-inset-bottom)')}
+// вкладка «Інструменти» поки тільки за адресою ?instr=1, доки список не звірений з нотатками Andre
+const has=q=>new RegExp('[?&]'+q).test(location.search);
+$('tP').hidden=!has('cina');$('tT').hidden=!has('instr')&&!has('cina');
+if($('tP').hidden&&$('tT').hidden){document.querySelector('nav').hidden=true;document.documentElement.style.setProperty('--tabs','env(safe-area-inset-bottom)')}
 render();
 }
 </script>
