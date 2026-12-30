@@ -174,8 +174,12 @@ async function csv(url, db, admin) {
   const { results } = await db.prepare("SELECT data FROM docs WHERE col='obj'").all();
   const q = v => { const s = String(v ?? ''); return '"' + (/^[=+@-]/.test(s) ? ' ' + s : s).replace(/"/g, '""') + '"'; };
   const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (b.date || '9').localeCompare(a.date || '9'));
-  const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар', 'відгук', 'дні', 'матеріали, грн', 'дорога, грн', 'стан'];
-  return new Response((admin ? '\ufeff' : '') + [head, ...rows.map(o => [o.n, [o.who, o.tel].filter(Boolean).join(' '), o.adr, o.price, (o.date || '').split('-').reverse().join('.'), o.note, o.rev, o.days, o.mat, o.road, o.st === 'done' ? 'зроблено' : 'заплановано'])].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="obiekty.csv"' } });
+  // колонки в тому ж порядку, що в таблиці «база клієнтів»
+  const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар, дні', 'фото', 'фото', 'пішло матеріалів', 'відгук'];
+  const nm = { v: 'вогнетривка', c: 'червона', m: 'мертель', z: 'цемент', k: 'клей', u: 'кутник' }, pic = x => x ? `${url.origin}/api/foto/${x}-s${admin ? '' : '?k=' + k}` : '';
+  const sp = o => [o.siz && 'розмір ' + o.siz, ...Object.keys(nm).filter(x => o.sp?.[x]).map(x => `${nm[x]} ${o.sp[x]}`), o.mat && `матеріали ${o.mat} грн`, o.road && `дорога ${o.road} грн`].filter(Boolean).join('\n');
+  const row = o => [o.n, [o.who, o.tel].filter(Boolean).join(' '), o.adr, o.price, o.date ? o.date.split('-').reverse().join('.') + ' р.' : o.st === 'done' ? '' : 'заплановано', [o.days && 'днів: ' + o.days, o.note].filter(Boolean).join('\n'), pic(o.ph?.[0]), pic(o.ph?.[1]), sp(o), o.rev];
+  return new Response((admin ? '\ufeff' : '') + [head, ...rows.map(row)].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="obiekty.csv"' } });
 }
 
 export default {
@@ -190,6 +194,8 @@ export default {
       if (p === '/api/login' && m === 'POST') return await login(req, db);
       const who = await user(req, db);
       if (p === '/api/export.csv' && m === 'GET') return await csv(url, db, who?.role === 'admin');
+      const ft = /^\/api\/foto\/([a-z0-9]{8,30}(?:-s)?)$/.exec(p), key = url.searchParams.get('k');
+      if (ft && !who && key && m === 'GET') { const real = await db.prepare("SELECT v FROM meta WHERE k='sheet'").first(); return real && same(key, real.v) ? await foto(req, db, m, ft[1]) : new Response('', { status: 404 }); }
       if (!who) return json({ error: 'login' }, 401);
       const wk = who.role === 'work', admin = who.role === 'admin';
       if (p === '/api/logout' && m === 'POST') {
@@ -200,7 +206,7 @@ export default {
       if (p === '/api/users') return admin ? await users(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/ideas' && m === 'POST') return wk ? json({ error: 'role' }, 403) : await ideas(req, env, db);
       if (p === '/api/site') return admin ? await siteApi(req, db, m) : json({ error: 'role' }, 403);
-      if (p === '/api/sheet' && m === 'GET') return admin ? json({ f: `=IMPORTDATA("${url.origin}/api/export.csv?k=${await sheetKey(db)}")` }) : json({ error: 'role' }, 403);
+      if (p === '/api/sheet' && m === 'GET') return admin ? json({ f: `=LET(d;IMPORTDATA("${url.origin}/api/export.csv?k=${await sheetKey(db)}";",");MAP(d;LAMBDA(x;IF(LEFT(x;8)="https://";IMAGE(x);x))))` }) : json({ error: 'role' }, 403);
       if (p === '/api/all' && m === 'GET') {
         const out = Object.fromEntries(COLS.map(c => [c, []]));
         const { results } = await db.prepare('SELECT col, id, data FROM docs').all();
@@ -210,7 +216,6 @@ export default {
         }
         return json({ ...out, me: who });
       }
-      const ft = /^\/api\/foto\/([a-z0-9]{8,30}(?:-s)?)$/.exec(p);
       if (ft) return wk ? json({ error: 'role' }, 403) : await foto(req, db, m, ft[1]);
       const d = /^\/api\/doc\/([a-z]+)\/([\w%.-]{1,80})$/.exec(p);
       if (d && COLS.includes(d[1])) {
