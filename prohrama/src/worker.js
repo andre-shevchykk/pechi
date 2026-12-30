@@ -2,13 +2,14 @@
 // Ролі: admin (Andre), boss (тато), work (працівник: без бази клієнтів, справ і цифр).
 const COLS = ['tasks', 'tools', 'posts', 'stats', 'obj', 'texts', 'cfg', 'work', 'pay'];
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'], AI_DAY = 40;
-const CATS = ['Купити', 'Купити в Луцьку', 'Реклама', 'Робота', 'Покращити', 'Відео'];
+const CATS = ['Купити', 'Реклама', 'Робота', 'Покращити', 'Відео'];
 const DAY = 864e5, SESSION = 400 * DAY, WINDOW = 15 * 60e3, MAX_FAILS = 10, ITER = 20000;
 const SQL = [
   'CREATE TABLE IF NOT EXISTS docs (col TEXT, id TEXT, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (col, id))',
   'CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, role TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, name TEXT NOT NULL, exp INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS fails (ip TEXT NOT NULL, at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, data BLOB NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
 ];
 let ready;
@@ -95,7 +96,7 @@ async function users(req, db, m) {
   await db.prepare("INSERT INTO users VALUES (?, 'work', ?, ?)").bind(name, salt, await kdf(code, salt)).run();
   return json({ ok: 1 });
 }
-const guess = t => /відео|shorts|шортс|рілс|reels|tiktok|тікток|зняти/i.test(t) ? 'Відео' : /луцьк/i.test(t) ? 'Купити в Луцьку' : /купити|замовити/i.test(t) ? 'Купити' : /facebook|фейсбук|оголошен|реклам|ліст|olx|олх|пост/i.test(t) ? 'Реклама' : /сайт|програм|курс/i.test(t) ? 'Покращити' : 'Робота';
+const guess = t => /відео|shorts|шортс|рілс|reels|tiktok|тікток|зняти/i.test(t) ? 'Відео' : /купити|замовити|взяти в луцьк/i.test(t) ? 'Купити' : /facebook|фейсбук|оголошен|реклам|ліст|olx|олх|пост/i.test(t) ? 'Реклама' : /сайт|програм|курс/i.test(t) ? 'Покращити' : 'Робота';
 async function ideas(req, env, db) {
   const text = String((await body(req))?.text ?? '').trim().slice(0, 4000);
   if (!text) return json({ error: 'text' }, 400);
@@ -149,18 +150,32 @@ async function siteApi(req, db, m) {
   if (key && r.error === 'key') await db.prepare("DELETE FROM meta WHERE k='clarity'").run();
   return json(r, r.error ? 400 : 200);
 }
+// Фото обʼєктів лежать у D1. Велике до 1,5 МБ і маленьке з «-s» у кінці; id випадковий
+async function foto(req, db, m, id) {
+  if (m === 'GET') {
+    const r = await db.prepare('SELECT data FROM foto WHERE id=?').bind(id).first();
+    return r ? new Response(new Uint8Array(r.data), { headers: { ...HEAD, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } }) : new Response('', { status: 404 });
+  }
+  if (m === 'DELETE') { await db.prepare('DELETE FROM foto WHERE id IN (?1, ?1 || \'-s\')').bind(id).run(); return json({ ok: 1 }); }
+  if (m !== 'PUT') return json({ error: 'method' }, 405);
+  const b = new Uint8Array(await req.arrayBuffer());
+  if (b.length > 1500000) return json({ error: 'size' }, 413);
+  if (b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ error: 'type' }, 400);
+  await db.prepare('INSERT INTO foto VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET data=?2').bind(id, b, Date.now()).run();
+  return json({ ok: 1 });
+}
 async function sheetKey(db) {
   await db.prepare("INSERT INTO meta VALUES ('sheet', ?) ON CONFLICT (k) DO NOTHING").bind(rnd(24)).run();
   return (await db.prepare("SELECT v FROM meta WHERE k='sheet'").first()).v;
 }
-async function csv(url, db) {
+async function csv(url, db, admin) {
   const k = url.searchParams.get('k') || '', real = await db.prepare("SELECT v FROM meta WHERE k='sheet'").first();
-  if (!real || !same(k, real.v)) return new Response('', { status: 404 });
+  if (!admin && (!real || !same(k, real.v))) return new Response('', { status: 404 });
   const { results } = await db.prepare("SELECT data FROM docs WHERE col='obj'").all();
   const q = v => { const s = String(v ?? ''); return '"' + (/^[=+@-]/.test(s) ? ' ' + s : s).replace(/"/g, '""') + '"'; };
   const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (b.date || '9').localeCompare(a.date || '9'));
-  const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар', 'дні', 'матеріали, грн', 'дорога, грн', 'стан'];
-  return new Response([head, ...rows.map(o => [o.n, [o.who, o.tel].filter(Boolean).join(' '), o.adr, o.price, (o.date || '').split('-').reverse().join('.'), o.note, o.days, o.mat, o.road, o.st === 'done' ? 'зроблено' : 'заплановано'])].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8' } });
+  const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар', 'відгук', 'дні', 'матеріали, грн', 'дорога, грн', 'стан'];
+  return new Response((admin ? '\ufeff' : '') + [head, ...rows.map(o => [o.n, [o.who, o.tel].filter(Boolean).join(' '), o.adr, o.price, (o.date || '').split('-').reverse().join('.'), o.note, o.rev, o.days, o.mat, o.road, o.st === 'done' ? 'зроблено' : 'заплановано'])].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="obiekty.csv"' } });
 }
 
 export default {
@@ -174,7 +189,7 @@ export default {
       if (p === '/setup') return await setup(req, db);
       if (p === '/api/login' && m === 'POST') return await login(req, db);
       const who = await user(req, db);
-      if (p === '/api/export.csv' && m === 'GET') return await csv(url, db);
+      if (p === '/api/export.csv' && m === 'GET') return await csv(url, db, who?.role === 'admin');
       if (!who) return json({ error: 'login' }, 401);
       const wk = who.role === 'work', admin = who.role === 'admin';
       if (p === '/api/logout' && m === 'POST') {
@@ -195,6 +210,8 @@ export default {
         }
         return json({ ...out, me: who });
       }
+      const ft = /^\/api\/foto\/([a-z0-9]{8,30}(?:-s)?)$/.exec(p);
+      if (ft) return wk ? json({ error: 'role' }, 403) : await foto(req, db, m, ft[1]);
       const d = /^\/api\/doc\/([a-z]+)\/([\w%.-]{1,80})$/.exec(p);
       if (d && COLS.includes(d[1])) {
         const id = decodeURIComponent(d[2]);

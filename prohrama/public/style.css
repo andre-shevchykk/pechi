@@ -135,3 +135,8 @@ details.box h3{font-size:19px;margin:16px 0 8px}details.box ul{margin:0 0 6px;pa
 .wide{width:100%;justify-content:center;min-height:64px;font-size:20px;margin:6px 0}
 .lg h1{color:#fff}
 @media(max-width:350px){nav button{font-size:13px}.sum b{font-size:20px}}
+
+.oc{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;padding:10px;align-items:start}.oc>img,.oc>.nof{width:116px;height:155px;object-fit:cover;border-radius:10px;background:#f1ece8;display:grid;place-items:center;color:#b9aea6}.oc>div{padding:2px 4px 2px 0;min-width:0;overflow-wrap:anywhere}.oc b{font-size:20px}.oc .wh{color:var(--ink);font-weight:600}.oc .pr1{color:var(--brick);font-weight:800;font-size:19px}.oc .nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.ph>div{position:relative;min-width:0}.ph>div>button:first-child{width:100%}.ph .x{position:absolute;top:6px;right:6px;aspect-ratio:auto;min-width:44px;height:44px;padding:0 10px;background:rgba(20,15,13,.75);color:#fff;font-weight:800;border-radius:12px}
+.addf{aspect-ratio:1;border:2px dashed #b9aea6;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:8px;font-weight:700;font-size:18px;text-align:center;cursor:pointer}.addf:focus-within{outline:3px solid var(--fire)}.addf input{position:absolute;opacity:0;width:1px;height:1px}
+.addf svg,.oc .nof svg{width:44px;height:44px}
