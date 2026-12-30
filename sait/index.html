@@ -196,7 +196,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 @media(min-width:900px){.bar{left:auto;right:20px;width:420px}}
 #nv{padding:24px 0}.nvd summary{cursor:pointer;color:var(--mute);font-size:17px;font-weight:600;padding:10px 0}.nvd[open] summary{margin-bottom:8px}
 .rev{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}@media(min-width:760px){.rev{grid-template-columns:repeat(3,1fr)}}.rev figure{margin:0;background:var(--card);border-radius:16px;padding:22px;border-left:5px solid var(--fire)}.rev blockquote{margin:0 0 12px;font-size:19px;line-height:1.5}.rev figcaption{color:var(--mute);font-size:16px;font-weight:600}.revn{color:var(--mute);font-size:16px;margin:14px 0 0}
-.rstrip{overflow:hidden;margin-top:16px}.rtr{display:flex;gap:14px;width:max-content;animation:sl 80s linear infinite}.rstrip:active .rtr,.rstrip:hover .rtr{animation-play-state:paused}.rc{display:block;width:300px;flex:none;background:#fff;border:3px solid #1877f2;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}.rc img{display:block;width:100%;height:auto}.rb{display:block;background:#1877f2;color:#fff;font-weight:700;font-size:15px;padding:6px 12px}.revn a{color:var(--brick);font-weight:700}@media(prefers-reduced-motion:reduce){.rstrip{overflow-x:auto}.rtr{animation:none}}
+.rstrip{overflow-x:auto;overflow-y:hidden;margin-top:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rstrip::-webkit-scrollbar{display:none}.rtr{display:flex;gap:14px;width:max-content}.rc{display:block;width:300px;flex:none;background:#fff;border:3px solid #1877f2;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}.rc img{display:block;width:100%;height:auto}.rb{display:block;background:#1877f2;color:#fff;font-weight:700;font-size:15px;padding:6px 12px}.revn a{color:var(--brick);font-weight:700}
 </style>
 <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","zwyjpzcraw");</script>
 </head>
@@ -468,6 +468,15 @@ srv.onclick=e=>{const b=e.target.closest('.card');if(!b||!SHOW.works)return;open
 
 
 }
+
+(function(){const r=document.querySelector('.rstrip');if(!r||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+let pos=0,last=0,idle=0,hold=0,on=false;
+const touch=()=>{hold=performance.now()+3500;pos=r.scrollLeft};
+['pointerdown','touchstart','touchmove','wheel','mousedown'].forEach(e=>r.addEventListener(e,touch,{passive:true}));
+r.addEventListener('scroll',()=>{if(performance.now()<hold)pos=r.scrollLeft},{passive:true});
+new IntersectionObserver(e=>{on=e[0].isIntersecting;last=0},{threshold:.1}).observe(r);
+function f(t){if(on&&t>hold){const dt=last?Math.min(t-last,60):0;pos+=dt*0.03;const h=r.scrollWidth/2;if(pos>=h)pos-=h;r.scrollLeft=pos}last=t;requestAnimationFrame(f)}
+requestAnimationFrame(f)})();
 </script>
 </body>
 </html>
