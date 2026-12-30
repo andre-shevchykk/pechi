@@ -14,7 +14,7 @@ const BASE = [
 ].flatMap(([g, a], i) => a.map((n, j) => ({ id: `b${i}-${j}`, n, g, o: j })));
 const CATS = ['Купити', 'Купити в Луцьку', 'Реклама', 'Робота', 'Покращити', 'Відео'], CN = { Відео: 'План відео' };
 const FOTO = [['Барбекю', 'bbq', 6], ['Груби', 'grub', 7], ['Каміногрубки', 'kamgr', 5], ['Каміни вклади', 'vklad', 3], ['Печі', 'pich', 5], ['Димоходи', 'komin', 5]];
-const LIVE = [['Сайт: хто заходить і куди тисне', 'Clarity, вхід через Google', 'https://clarity.microsoft.com/projects/view/zwyjpzcraw/dashboard'], ['YouTube', 'YouTube Studio', 'https://studio.youtube.com'], ['Група у Facebook', 'Статистика групи', 'https://www.facebook.com/groups/1368715827435095/insights'], ['TikTok', 'TikTok Studio', 'https://www.tiktok.com/tiktokstudio/analytics']];
+const LIVE = [['Татів сайт', 'Скільки людей зайшло і куди вони тиснуть (Clarity)', 'https://clarity.microsoft.com/projects/view/zwyjpzcraw/dashboard'], ['YouTube', 'Перегляди і підписники', 'https://studio.youtube.com'], ['Група у Facebook', 'Нові люди, їхній вік і міста', 'https://www.facebook.com/groups/1368715827435095/insights'], ['TikTok', 'Перегляди і підписники', 'https://www.tiktok.com/tiktokstudio/analytics']];
 const LINKS = [['Наш сайт', 'https://sadybaanatoliya.com', 'web'], ['Група у Facebook', 'https://www.facebook.com/groups/1368715827435095/', 'fb'], ['YouTube', 'https://www.youtube.com/@СадибаАнатолія', 'yt'], ['TikTok', 'https://www.tiktok.com/@sadybaanatoliya', 'tt'], ['Курс', 'https://kurs.sadybaanatoliya.com', 'kurs']];
 const I = {
  zavtra: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"/>',
@@ -337,7 +337,7 @@ function bars(el, pts) {
 function charts() { const s = S.stats; if (S.tab !== 'cyfry' || !s) return; s.lines.forEach((l, i) => $('ln' + i) && line($('ln' + i), l.pts.map(q => [q.d, q.v]), l.goal)); $('vb') && bars($('vb'), s.views.map(q => [q.d, q.v])); }
 new ResizeObserver(charts).observe($('main'));
 function vCyfry() {
- const s = S.stats, out = admin() ? `<h2>Дивитись наживо</h2><p class="sub">Тут цифри свіжі будь-коли. Відкриваються під твоїм входом.</p>${LIVE.map(([n, h, u]) => `<a class="btn wide" style="margin-bottom:10px" href="${u}" target="_blank" rel="noopener">${n}</a><p class="hint">${h}</p>`).join('')}` : '';
+ const s = S.stats, out = admin() ? `<h2>Уся статистика</h2><p class="sub">Кнопка відкриває сторінку зі свіжими цифрами.</p>${LIVE.map(([n, h, u]) => `<a class="btn wide" style="margin-bottom:10px" href="${u}" target="_blank" rel="noopener">${n}</a><p class="hint">${h}</p>`).join('')}` : '';
  if (!s) return '<div class="empty">Цифр ще немає.</div>' + out;
  return `<h2>Наші цілі</h2><p class="sub">Цифри на ${dm(s.date)}. Оновлюються щосереди.</p>` + s.goals.map(g => `<div class="goal"><div>${esc(g.n)}<span>${n1(g.v)}</span></div><div class="track"><i style="width:${Math.min(100, g.v / g.goal * 100)}%"></i></div><small>${g.v >= g.goal ? 'Ціль досягнуто' : `До ${n1(g.goal)} лишилось ${n1(g.goal - g.v)}`}${g.w != null ? `, за тиждень +${n1(g.w)}` : ''}</small></div>`).join('')
  + s.lines.map((l, i) => `<h2>${esc(l.n)}</h2><svg class="ch" id="ln${i}" role="img" aria-label="${esc(l.n)}"></svg>`).join('') + '<h2>Перегляди на YouTube по днях</h2><svg class="ch" id="vb" role="img" aria-label="Перегляди по днях"></svg>'
