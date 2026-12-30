@@ -22,7 +22,7 @@ async function kdf(code, salt) {
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: ITER }, k, 256));
 }
 const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-const HEAD = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
+const HEAD = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' };
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...HEAD, ...h } });
 const page = (body, status = 200) => new Response(`<!DOCTYPE html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Коди для входу</title><style>body{font:20px/1.4 system-ui;margin:0;padding:24px;background:#a8331b;color:#fff;max-width:480px}input,button{font:inherit;width:100%;box-sizing:border-box;min-height:60px;border:0;border-radius:12px;padding:0 14px;margin:6px 0 18px}button{background:#ffb800;font-weight:800;color:#1d1a18}a{color:#fff}</style>${body}</html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'", ...HEAD } });
 
