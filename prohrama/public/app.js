@@ -77,7 +77,7 @@ const COL = ['tasks', 'tools', 'posts', 'stats', 'obj', 'texts', 'cfg', 'work', 
 async function api(m, u, b) {
  const r = await fetch(u, { method: m, headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined });
  if (r.status === 401) { login(); throw new Error('401'); }
- if (!r.ok) throw Object.assign(new Error(r.status), { s: r.status });
+ if (!r.ok) throw Object.assign(new Error(r.status), { s: r.status, why: (await r.json().catch(() => ({}))).error });
  return r.json();
 }
 let busy = 0, timer = 0;
@@ -96,7 +96,7 @@ async function pull(first) {
  S.me = x.me;
  for (const c of COL) {
   const a = x[c] || [];
-  if (c === 'stats') S.stats = a.find(d => d.id === 'current') || null;
+  if (c === 'stats') { S.stats = a.find(d => d.id === 'current') || null; S.site = a.find(d => d.id === 'site') || null; }
   else if (c === 'tools') S.tools = [...BASE.map(b => { const d = a.find(y => y.id === b.id); return d ? { ...b, take: d.take, packed: d.packed, m: d.m } : b; }), ...a.filter(y => y.my)];
   else S[c] = a;
  }
@@ -334,12 +334,18 @@ function bars(el, pts) {
  const W = el.clientWidth; if (!W || !pts.length) return; const H = 210, t = 26, bt = 26, m = Math.max(...pts.map(q => q[1])) || 1, w = W / pts.length, k = pts.findIndex(q => q[1] === m), x = k * w + w / 2;
  el.innerHTML = pts.map((q, i) => { const h = q[1] / m * (H - t - bt); return `<rect x="${i * w + 1}" y="${H - bt - h}" width="${Math.max(1, w - 2)}" height="${h}" rx="2" fill="${i === k ? '#ffb800' : 'var(--txt)'}"/>`; }).join('') + `<text class="v" x="${Math.min(W - 70, Math.max(70, x))}" y="17" text-anchor="middle">${dm(pts[k][0])}: ${n1(m)}</text><text x="0" y="${H - 6}">${dm(pts[0][0])}</text><text x="${W}" y="${H - 6}" text-anchor="end">${dm(pts[pts.length - 1][0])}</text>`;
 }
-function charts() { const s = S.stats; if (S.tab !== 'cyfry' || !s) return; s.lines.forEach((l, i) => $('ln' + i) && line($('ln' + i), l.pts.map(q => [q.d, q.v]), l.goal)); $('vb') && bars($('vb'), s.views.map(q => [q.d, q.v])); }
+function charts() { const s = S.stats; if (S.tab !== 'cyfry') return; if ($('sb')) bars($('sb'), S.site.days.slice(-35).map(q => [q.d, q.v])); if (!s) return; s.lines.forEach((l, i) => $('ln' + i) && line($('ln' + i), l.pts.map(q => [q.d, q.v]), l.goal)); $('vb') && bars($('vb'), s.views.map(q => [q.d, q.v])); }
 new ResizeObserver(charts).observe($('main'));
+function vSite() {
+ const y = S.site?.days || [], l = y[y.length - 1], w = y.slice(-7).reduce((q, x) => q + x.v, 0), m = y.slice(-7).reduce((q, x) => q + x.m, 0);
+ return (l ? `<h2>Татів сайт</h2><p class="sub">Оновлюється саме щодня. Останні цифри за ${dm(l.d)}.</p><div class="goal"><div>Заходів за добу<span>${n1(l.v)}</span></div><small>За останні ${y.slice(-7).length} ${days(y.slice(-7).length)}: ${n1(w)}${w ? `, з телефону ${Math.round(m / w * 100)}%` : ''}</small></div>${y.length > 1 ? '<svg class="ch" id="sb" role="img" aria-label="Заходи на сайт по днях"></svg>' : ''}` : '')
+ + (!admin() ? '' : l ? '<button class="btn wide" data-site="1">Оновити цифри сайту зараз</button>' : '<h2>Татів сайт</h2><p class="hint">Щоб заходи на сайт показувались тут самі, встав ключ із Clarity: Settings → Data Export → Generate new API token.</p><input id="clk" type="password" autocomplete="off" class="srch" placeholder="Ключ із Clarity" aria-label="Ключ із Clarity"><button class="btn y wide" data-site="1">Підключити</button>');
+}
 function vCyfry() {
  const s = S.stats, out = admin() ? `<h2>Уся статистика</h2><p class="sub">Кнопка відкриває сторінку зі свіжими цифрами.</p>${LIVE.map(([n, h, u]) => `<a class="btn wide" style="margin-bottom:10px" href="${u}" target="_blank" rel="noopener">${n}</a><p class="hint">${h}</p>`).join('')}` : '';
- if (!s) return '<div class="empty">Цифр ще немає.</div>' + out;
+ if (!s) return '<div class="empty">Цифр ще немає.</div>' + vSite() + out;
  return `<h2>Наші цілі</h2><p class="sub">Цифри на ${dm(s.date)}. Оновлюються щосереди.</p>` + s.goals.map(g => `<div class="goal"><div>${esc(g.n)}<span>${n1(g.v)}</span></div><div class="track"><i style="width:${Math.min(100, g.v / g.goal * 100)}%"></i></div><small>${g.v >= g.goal ? 'Ціль досягнуто' : `До ${n1(g.goal)} лишилось ${n1(g.goal - g.v)}`}${g.w != null ? `, за тиждень +${n1(g.w)}` : ''}</small></div>`).join('')
+ + vSite()
  + s.lines.map((l, i) => `<h2>${esc(l.n)}</h2><svg class="ch" id="ln${i}" role="img" aria-label="${esc(l.n)}"></svg>`).join('') + '<h2>Перегляди на YouTube по днях</h2><svg class="ch" id="vb" role="img" aria-label="Перегляди по днях"></svg>'
  + s.lists.map(l => { const m = Math.max(...l.rows.map(r => r.v)) || 1; return `<h2>${esc(l.n)}</h2><p class="sub">${esc(l.s)}</p>` + l.rows.map(r => `<div class="hb"><span>${esc(r.n)}</span><b>${String(r.v).replace('.', ',')}${esc(l.u || '')}</b><div class="track"><i style="width:${r.v / m * 100}%"></i></div></div>`).join(''); }).join('') + out;
 }
@@ -400,7 +406,10 @@ document.addEventListener('click', async ev => {
  if (d.nav) { if (!$('dr').hidden) drawer(false); go(d.nav); }
  else if (e.id === 'burger') drawer(true);
  else if (d.close) drawer(false);
- else if (d.ls) { const l = LINKS[d.ls]; share({ title: l[0], url: l[1] }); }
+ else if (d.site) {
+  const key = $('clk')?.value.trim(); if ($('clk') && !key) return toast('Спершу встав ключ'); e.disabled = true; toast('Беру цифри…');
+  api('POST', '/api/site', { key: key || '' }).then(r => { S.site = r.site; render(); toast('Готово'); }, x => { e.disabled = false; toast({ key: 'Clarity не прийняв ключ', limit: 'На сьогодні досить, спробуй завтра', nokey: 'Спершу встав ключ' }[x.why] || 'Не вдалось, спробуй пізніше'); });
+ } else if (d.ls) { const l = LINKS[d.ls]; share({ title: l[0], url: l[1] }); }
  else if (d.out) { if (sure(e, 'Точно вийти?')) { await api('POST', '/api/logout').catch(() => {}); location.reload(); } }
  else if (e.id === 'back') { if (S.tab === 'proekt') { p.step--; p.mode = ''; } else S.sub = ''; render(); scrollTo(0, 0); }
  // проєкт
