@@ -140,3 +140,4 @@ details.box h3{font-size:19px;margin:16px 0 8px}details.box ul{margin:0 0 6px;pa
 .ph>div{position:relative;min-width:0}.ph>div>button:first-child{width:100%}.ph .x{position:absolute;top:6px;right:6px;aspect-ratio:auto;min-width:44px;height:44px;padding:0 10px;background:rgba(20,15,13,.75);color:#fff;font-weight:800;border-radius:12px}
 .addf{aspect-ratio:1;border:2px dashed #b9aea6;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:8px;font-weight:700;font-size:18px;text-align:center;cursor:pointer}.addf:focus-within{outline:3px solid var(--fire)}.addf input{position:absolute;opacity:0;width:1px;height:1px}
 .addf svg,.oc .nof svg{width:44px;height:44px}
+.chs.asks{grid-template-columns:1fr 1fr;margin-bottom:10px}.asks button{font-size:16px;line-height:1.2;padding:8px 10px;border:0;border-radius:12px;text-align:left}
