@@ -120,6 +120,36 @@ async function ideas(req, env, db) {
     return json({ items: text.split(/\n|(?<=[.!?;])\s+/).map(t => t.trim()).filter(Boolean).slice(0, 60).map(t => ({ t: t.slice(0, 300), c: guess(t) })), ai: false });
   }
 }
+// Цифри сайту з Clarity: раз на добу сам, або кнопкою. Ключ лежить у meta і назад у браузер не віддається
+const site = async (db) => { const r = await db.prepare("SELECT data FROM docs WHERE col='stats' AND id='site'").first(); return r ? JSON.parse(r.data) : { days: [] }; };
+async function clarity(db) {
+  const k = await db.prepare("SELECT v FROM meta WHERE k='clarity'").first();
+  if (!k) return { error: 'nokey' };
+  const n = await db.prepare("INSERT INTO meta VALUES (?, '1') ON CONFLICT (k) DO UPDATE SET v=v+1 RETURNING v").bind('cl-' + new Date().toISOString().slice(0, 10)).first();
+  if (+n.v > 8) return { error: 'limit' };
+  const r = await fetch('https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=1&dimension1=Device', { headers: { Authorization: 'Bearer ' + k.v, 'Content-Type': 'application/json' } });
+  if (!r.ok) return { error: r.status === 401 || r.status === 403 ? 'key' : r.status === 429 ? 'limit' : 'clarity' };
+  const a = await r.json(), rows = m => a.find(x => x.metricName?.replace(/\s/g, '') === m)?.information || [];
+  const t = rows('Traffic').map(x => [x.Device || '', Number(x.totalSessionCount) || 0]), sum = t.reduce((q, x) => q + x[1], 0);
+  const d = new Date(Date.now() - 2 * 36e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
+  const o = await site(db);
+  o.days = [...o.days.filter(x => x.d !== d), { d, v: sum, m: t.filter(x => /mobile|phone/i.test(x[0])).reduce((q, x) => q + x[1], 0) }].sort((x, y) => x.d.localeCompare(y.d)).slice(-400);
+  o.at = Date.now();
+  await db.prepare('INSERT INTO docs VALUES (?1, ?2, ?3, ?4) ON CONFLICT (col, id) DO UPDATE SET data=?3, at=?4').bind('stats', 'site', JSON.stringify(o), Date.now()).run();
+  return { ok: 1, site: o };
+}
+async function siteApi(req, db, m) {
+  if (m === 'GET') return json({ key: !!(await db.prepare("SELECT 1 FROM meta WHERE k='clarity'").first()) });
+  if (m !== 'POST') return json({ error: 'method' }, 405);
+  const key = String((await body(req))?.key ?? '').trim();
+  if (key) {
+    if (!/^[\w.-]{20,4000}$/.test(key)) return json({ error: 'key' }, 400);
+    await db.prepare("INSERT INTO meta VALUES ('clarity', ?1) ON CONFLICT (k) DO UPDATE SET v=?1").bind(key).run();
+  }
+  const r = await clarity(db);
+  if (key && r.error === 'key') await db.prepare("DELETE FROM meta WHERE k='clarity'").run();
+  return json(r, r.error ? 400 : 200);
+}
 async function sheetKey(db) {
   await db.prepare("INSERT INTO meta VALUES ('sheet', ?) ON CONFLICT (k) DO NOTHING").bind(rnd(24)).run();
   return (await db.prepare("SELECT v FROM meta WHERE k='sheet'").first()).v;
@@ -135,6 +165,7 @@ async function csv(url, db) {
 }
 
 export default {
+  async scheduled(ev, env) { await init(env.DB); const r = await clarity(env.DB); if (r.error) console.error('clarity', r.error); },
   async fetch(req, env) {
     const url = new URL(req.url), db = env.DB, p = url.pathname, m = req.method;
     if (p !== '/setup' && !p.startsWith('/api/')) return env.ASSETS.fetch(req);
@@ -154,6 +185,7 @@ export default {
       }
       if (p === '/api/users') return admin ? await users(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/ideas' && m === 'POST') return wk ? json({ error: 'role' }, 403) : await ideas(req, env, db);
+      if (p === '/api/site') return admin ? await siteApi(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/sheet' && m === 'GET') return admin ? json({ f: `=IMPORTDATA("${url.origin}/api/export.csv?k=${await sheetKey(db)}")` }) : json({ error: 'role' }, 403);
       if (p === '/api/all' && m === 'GET') {
         const out = Object.fromEntries(COLS.map(c => [c, []]));
