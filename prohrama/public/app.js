@@ -12,7 +12,7 @@ const BASE = [
  ['Комплекси', ['Прутики для розшивки', 'Арки', 'Шибер на барбекю']],
  ['Їжа', ['Їжа']],
 ].flatMap(([g, a], i) => a.map((n, j) => ({ id: `b${i}-${j}`, n, g, o: j })));
-const CATS = ['Купити', 'Купити в Луцьку', 'Реклама', 'Робота', 'Покращити', 'Відео'], CN = { Відео: 'План відео' };
+const CATS = ['Купити', 'Реклама', 'Робота', 'Покращити', 'Відео'], CN = { Відео: 'План відео' };
 const FOTO = [['Барбекю', 'bbq', 6], ['Груби', 'grub', 7], ['Каміногрубки', 'kamgr', 5], ['Каміни вклади', 'vklad', 3], ['Печі', 'pich', 5], ['Димоходи', 'komin', 5]];
 const LIVE = [['Татів сайт', 'Скільки людей зайшло і куди вони тиснуть (Clarity)', 'https://clarity.microsoft.com/projects/view/zwyjpzcraw/dashboard'], ['YouTube', 'Перегляди і підписники', 'https://studio.youtube.com'], ['Група у Facebook', 'Нові люди, їхній вік і міста', 'https://www.facebook.com/groups/1368715827435095/insights'], ['TikTok', 'Перегляди і підписники', 'https://www.tiktok.com/tiktokstudio/analytics']];
 const LINKS = [['Наш сайт', 'https://sadybaanatoliya.com', 'web'], ['Група у Facebook', 'https://www.facebook.com/groups/1368715827435095/', 'fb'], ['YouTube', 'https://www.youtube.com/@СадибаАнатолія', 'yt'], ['TikTok', 'https://www.tiktok.com/@sadybaanatoliya', 'tt'], ['Курс', 'https://kurs.sadybaanatoliya.com', 'kurs']];
@@ -264,25 +264,45 @@ function vFoto() {
  if (S.sub === '') return `<div class="tiles">${FOTO.map((f, i) => `<button data-fo="${i}"><img src="/foto/m-${f[1]}-1.jpg" alt="" width="360" height="270">${f[0]}</button>`).join('')}</div>`;
  const f = FOTO[S.sub]; return `<p class="hint">Натисни на фото, щоб збільшити або переслати.</p><div class="ph">${Array.from({ length: f[2] }, (_, k) => `<button data-ph="${k + 1}" aria-label="${f[0]}, фото ${k + 1}"><img src="/foto/m-${f[1]}-${k + 1}.jpg" alt="" loading="lazy" decoding="async" width="360" height="360"></button>`).join('')}</div>`;
 }
-const psrc = () => `/foto/${FOTO[S.ph[0]][1]}-${S.ph[1]}.jpg`;
-function view(c, k) { const m = FOTO[c][2]; k = (k - 1 + m) % m + 1; S.ph = [c, k]; $('vi').src = psrc(); $('vi').alt = `${FOTO[c][0]}, фото ${k}`; $('vt').textContent = `${FOTO[c][0]}, ${k} з ${m}`; if ($('vw').hidden) { $('vw').hidden = false; document.documentElement.style.overflow = 'hidden'; $('vx').focus(); } }
+const psrc = () => S.vl[S.vk];
+function viewL(list, title, k) { const m = list.length; k = (k + m) % m; S.vl = list; S.vt = title; S.vk = k; $('vi').src = psrc(); $('vi').alt = `${title}, фото ${k + 1}`; $('vt').textContent = `${title}, ${k + 1} з ${m}`; $('vl').hidden = $('vr').hidden = m < 2; if ($('vw').hidden) { $('vw').hidden = false; document.documentElement.style.overflow = 'hidden'; $('vx').focus(); } }
+const step = n => viewL(S.vl, S.vt, S.vk + n);
+const view = (c, k) => viewL(Array.from({ length: FOTO[c][2] }, (_, i) => `/foto/${FOTO[c][1]}-${i + 1}.jpg`), FOTO[c][0], k - 1);
 const vclose = () => { $('vw').hidden = true; document.documentElement.style.overflow = ''; };
 let tx = 0;
 $('vi').addEventListener('touchstart', e => { tx = e.touches.length === 1 ? e.touches[0].clientX : 0; }, { passive: true });
-$('vi').addEventListener('touchend', e => { if (!tx) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) view(S.ph[0], S.ph[1] + (d < 0 ? 1 : -1)); });
+$('vi').addEventListener('touchend', e => { if (!tx) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
 
 /* ---------- обʼєкти ---------- */
 const profit = o => { const s = money(o.price), d = val(o.days); return s && d ? (s - val(o.mat) - val(o.road)) / d : 0; };
 const SENT = [['f', 'gotove', 'Фото роботи'], ['p', 'pamyat', 'Памʼятку'], ['v', 'vidguk', 'Прохання про відгук']];
 const unsent = () => S.obj.filter(o => o.st === 'done' && o.ask && SENT.some(s => !o.sent?.[s[0]]));
-const ocard = o => { const g = profit(o); return `<button class="card" data-oo="${esc(o.id)}"><b>${esc(oname(o))}</b><span>${esc([o.who, o.adr].filter(Boolean).join(', '))}</span><span>${esc([dmy(o.date), o.price, g ? `за день ${n1(g / RATE)} $` : ''].filter(Boolean).join(' · '))}</span></button>`; };
+const fsrc = (x, small) => `/api/foto/${x}${small ? '-s' : ''}`;
+const ocard = o => { const g = profit(o), f = (o.ph || [])[0]; return `<button class="card oc" data-oo="${esc(o.id)}">${f ? `<img src="${esc(fsrc(f, 1))}" alt="" loading="lazy" decoding="async" width="120" height="160">` : `<i class="nof">${svg('foto')}</i>`}<div><b>${esc(oname(o))}</b>${o.who || o.tel ? `<span class="wh">${esc([o.who, o.tel].filter(Boolean).join(', '))}</span>` : ''}${o.adr ? `<span>${esc(o.adr)}</span>` : ''}${o.price ? `<span class="pr1">${esc(o.price)}</span>` : ''}<span>${esc([dmy(o.date), o.days && `${o.days} ${days(+o.days || 5)}`, g ? `за день ${n1(g / RATE)} $` : ''].filter(Boolean).join(' · '))}</span>${o.note ? `<span class="nt">${esc(o.note)}</span>` : ''}${o.rev ? '<span class="wh">★ Є відгук</span>' : ''}</div></button>`; };
+const shrink = (im, max, q) => new Promise((ok, no) => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : no(new Error('jpg')), 'image/jpeg', q); });
+const sendF = async (id, b) => { const r = await fetch('/api/foto/' + id, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: b }); if (!r.ok) throw new Error(r.status); };
+async function addFoto(oid, files) {
+ let n = 0; busy++;
+ for (const f of files) {
+  toast(`Додаю фото ${n + 1} з ${files.length}…`);
+  const u = URL.createObjectURL(f);
+  try {
+   const im = new Image(); im.src = u; await im.decode();
+   const id = nid() + Math.random().toString(36).slice(2, 10);
+   await sendF(id, await shrink(im, 1400, .8)); await sendF(id + '-s', await shrink(im, 480, .75));
+   const o = O(oid); if (!o) break; await put('obj', { ...o, ph: [...(o.ph || []), id] }); n++;
+  } catch (e) { console.error(e); }
+  URL.revokeObjectURL(u);
+ }
+ busy--; toast(n === files.length ? 'Фото додано' : `Додано ${n} з ${files.length}. Решту спробуй ще раз.`);
+}
 function vObj() {
  const o = S.sub && S.obj.find(x => x.id === S.sub);
  if (o) return vOne(o);
- return `<button class="btn y wide" data-on="1">+ Новий обʼєкт</button><input class="srch" id="q" placeholder="Знайти: імʼя, село, що робили" aria-label="Знайти" value="${esc(S.q)}"><div id="ol">${olist()}</div>${admin() ? '<details class="box" data-k="o-sh"><summary>Копія в Google таблицю</summary><p class="hint">Скопіюй формулу і встав у клітинку A1 нового порожнього листа. Далі таблиця сама бере звідси дані приблизно раз на годину. Лист із цією формулою показуй лише своїм: у ній ключ до бази.</p><button class="btn y" data-sheet="1">Скопіювати формулу</button></details>' : ''}`;
+ return `<button class="btn y wide" data-on="1">+ Новий обʼєкт</button><input class="srch" id="q" placeholder="Знайти: імʼя, село, що робили" aria-label="Знайти" value="${esc(S.q)}"><div id="ol">${olist()}</div>${admin() ? '<details class="box" data-k="o-sh"><summary>Таблиця</summary><p class="hint">Уся база одним файлом для Excel або Google таблиць.</p><a class="btn y wide" href="/api/export.csv" download="obiekty.csv">Завантажити таблицю</a><p class="hint">Або формула для Google таблиці: встав у A1 порожнього листа, і вона сама оновлюватиметься. У формулі ключ до бази, показуй лише своїм.</p><button class="btn" data-sheet="1">Скопіювати формулу</button></details>' : ''}`;
 }
 function olist() {
- const q = S.q.trim().toLowerCase(), a = S.obj.filter(o => !q || [o.n, o.who, o.tel, o.adr, o.note, o.price].join(' ').toLowerCase().includes(q));
+ const q = S.q.trim().toLowerCase(), a = S.obj.filter(o => !q || [o.n, o.who, o.tel, o.adr, o.note, o.rev, o.price].join(' ').toLowerCase().includes(q));
  const pl = a.filter(o => o.st !== 'done').sort(by), dn = a.filter(o => o.st === 'done').sort((x, y) => (y.date || '').localeCompare(x.date || ''));
  return `<h2>Заплановані: ${pl.length}</h2>${pl.map(ocard).join('')}<h2>Зроблені: ${dn.length}</h2>${dn.map(ocard).join('')}`;
 }
@@ -290,8 +310,9 @@ function vOne(o) {
  const g = profit(o), s = money(o.price), id = esc(o.id), f = (l, k, more = '') => inp(l, `data-of="${k}"`, o[k] ?? '', more);
  return `<div class="card${g && g / RATE < 200 ? ' hot' : ''}"><b>${esc(oname(o))}</b><span id="og">${gain(o)}</span><div class="btns">${o.tel ? `<a class="btn y" href="${esc(tel(o.tel))}">Подзвонити</a>` : ''}${o.adr ? `<a class="btn" href="${esc(map(o.adr))}" target="_blank" rel="noopener">Карта</a>` : ''}<button class="btn" data-ot="${id}">${o.tom ? 'Не їдемо завтра' : 'Їдемо завтра'}</button></div></div>
  ${o.st === 'done' ? !o.ask ? '' : `<h2>Скинути господарю</h2>${SENT.map(([k, t, n]) => `<div class="it">${ck('os', k, o.sent?.[k], n)}<span class="nm2" style="display:grid;align-items:center">${n}</span><button class="btn y" data-sn="${t}" data-k2="${k}">${k === 'f' ? 'Текст до фото' : 'Переслати'}</button></div>`).join('')}` : `<button class="btn y wide" data-od="${id}">Обʼєкт готовий</button>`}
- <h2>Дані</h2>${f('Що робимо', 'n')}<div class="two">${f('Імʼя', 'who')}${f('Телефон', 'tel', 'type="tel"')}</div>${f('Адреса', 'adr')}<div class="two">${f('Ціна (1000$ або 21000)', 'price')}${f('Дата', 'date', 'type="date"')}${f('Скільки днів', 'days', 'inputmode="decimal"')}${f('Дорога, грн', 'road', 'inputmode="numeric"')}</div>${f('Наші матеріали, грн', 'mat', 'inputmode="numeric"')}
- <label class="f">Коментар<textarea data-of="note">${esc(o.note ?? '')}</textarea></label><p class="hint">Зберігається само.</p>
+ <h2>Фото</h2><div class="ph">${(o.ph || []).map((x, i) => `<div><button data-ov="${i}" aria-label="Фото ${i + 1}"><img src="${esc(fsrc(x, 1))}" alt="" width="360" height="360"></button><button class="x" data-oxf="${esc(x)}" aria-label="Прибрати фото ${i + 1}">✕</button></div>`).join('')}<label class="addf">${svg('foto')}Додати фото<input type="file" accept="image/*" multiple data-af="${id}"></label></div>
+ <h2>Дані</h2>${f('Що робимо', 'n')}<div class="two">${f('Імʼя', 'who')}${f('Телефон', 'tel', 'type="tel"')}</div>${f('Адреса', 'adr')}${f('Ціна (1000$ або 21000)', 'price')}<div class="two">${f('Дата', 'date', 'type="date"')}${f('Скільки днів', 'days', 'inputmode="decimal"')}${f('Дорога, грн', 'road', 'inputmode="numeric"')}${f('Матеріали, грн', 'mat', 'inputmode="numeric"')}</div>
+ <label class="f">Коментар<textarea data-of="note">${esc(o.note ?? '')}</textarea></label><label class="f">Відгук господаря<textarea data-of="rev">${esc(o.rev ?? '')}</textarea></label><p class="hint">Зберігається само.</p>
  <div class="act">${o.st === 'done' ? `<button class="btn" data-od="${id}">Повернути в заплановані</button>` : ''}<button class="btn" data-ox="${id}">Видалити</button></div>`;
 }
 const gain = o => { const g = profit(o), s = money(o.price); return !s ? 'Впиши ціну і дні, і побачиш, скільки вийшло за день.' : `≈ ${n1(s)} грн` + (g ? `. За день після матеріалів і дороги: ${n1(g)} грн, це ${n1(g / RATE)} $. Ціль 250 $.` : '. Впиши дні, щоб побачити заробіток за день.'); };
@@ -399,7 +420,7 @@ const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.
 const O = i => S.obj.find(x => x.id === i), T = i => S.tasks.find(x => x.id === i), L = i => S.tools.find(x => x.id === i);
 async function each(a, fn) { for (const x of a) await fn(x); }
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('dr').hidden) drawer(false); if (!$('vw').hidden) vclose(); } if (!$('vw').hidden && /^Arrow(Left|Right)$/.test(e.key)) view(S.ph[0], S.ph[1] + (e.key === 'ArrowRight' ? 1 : -1)); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('dr').hidden) drawer(false); if (!$('vw').hidden) vclose(); } if (!$('vw').hidden && /^Arrow(Left|Right)$/.test(e.key)) step(e.key === 'ArrowRight' ? 1 : -1); });
 document.addEventListener('click', async ev => {
  if (ev.target === $('dr')) return drawer(false);
  const e = ev.target.closest('button'); if (!e) return; const d = e.dataset;
@@ -435,15 +456,17 @@ document.addEventListener('click', async ev => {
  else if (d.fo) { S.sub = +d.fo; render(); scrollTo(0, 0); }
  else if (d.ph) view(S.sub, +d.ph);
  else if (e.id === 'vx') vclose();
- else if (e.id === 'vl') view(S.ph[0], S.ph[1] - 1);
- else if (e.id === 'vr') view(S.ph[0], S.ph[1] + 1);
+ else if (e.id === 'vl') step(-1);
+ else if (e.id === 'vr') step(1);
  else if (e.id === 'vs') { try { shareFile(await (await fetch(psrc())).blob(), 'robota.jpg'); } catch { toast('Немає інтернету'); } }
  // обʼєкти
  else if (d.on) { const o = { id: nid(), n: '', st: 'plan', o: -Date.now() }; S.sub = o.id; put('obj', o); scrollTo(0, 0); document.querySelector('[data-of=n]')?.focus(); }
  else if (d.oo) { S.tab = 'obj'; S.sub = d.oo; render(); scrollTo(0, 0); }
  else if (d.ot) { const o = O(d.ot); put('obj', { ...o, tom: !o.tom }); toast(o.tom ? 'Прибрано із «Завтра»' : 'Записано у «Завтра»'); }
  else if (d.od) { const o = O(d.od), dn = o.st !== 'done'; put('obj', { ...o, st: dn ? 'done' : 'plan', ask: dn, tom: dn ? false : o.tom, date: dn ? o.date || today() : o.date }); scrollTo(0, 0); }
- else if (d.ox) { if (sure(e, 'Точно видалити?')) { S.sub = ''; del('obj', d.ox); } }
+ else if (d.ov) { const o = O(S.sub); viewL(o.ph.map(x => fsrc(x)), oname(o), +d.ov); }
+ else if (d.oxf) { if (sure(e, 'Точно?')) { const o = O(S.sub); put('obj', { ...o, ph: o.ph.filter(x => x !== d.oxf) }); fetch('/api/foto/' + d.oxf, { method: 'DELETE' }).catch(() => {}); } }
+ else if (d.ox) { if (sure(e, 'Точно видалити?')) { const o = O(d.ox); S.sub = ''; del('obj', d.ox); (o?.ph || []).forEach(x => fetch('/api/foto/' + x, { method: 'DELETE' }).catch(() => {})); } }
  else if (d.os) { const o = O(S.sub); put('obj', { ...o, sent: { ...o.sent, [d.os]: !o.sent?.[d.os] } }); }
  else if (d.sn) { const ok = await share({ text: txt(d.sn) }), o = d.k2 && O(S.sub); if (ok && o) put('obj', { ...o, sent: { ...o.sent, [d.k2]: true } }); }
  else if (d.sheet) { try { const r = await api('GET', '/api/sheet'); await navigator.clipboard.writeText(r.f); toast('Скопійовано. Встав у клітинку A1.'); } catch { toast('Не вдалось скопіювати'); } }
@@ -483,6 +506,7 @@ document.addEventListener('input', e => {
  else if (d.cf && d.cf !== 'obj') { S.calc[d.cf] = t.value; $('pay').textContent = n1(payOf()) + ' грн'; }
 });
 document.addEventListener('change', e => {
+ if (e.target.dataset?.af) { const fs = [...e.target.files]; const id = e.target.dataset.af; e.target.value = ''; if (fs.length) addFoto(id, fs); return; }
  const t = e.target, d = t.dataset;
  if (d.price) { const v = val(t.value); if (v > 0) { const c = { ...strip(cfg('prices')), [d.price]: v }; put('cfg', { ...c, id: 'prices' }); } }
  else if (d.of) { const o = O(S.sub); if (!o) return; const n = { ...o, [d.of]: t.value.trim() }; S.obj[S.obj.indexOf(o)] = n; $('og').textContent = gain(n); save('obj', n.id, strip(n)); }
