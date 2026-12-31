@@ -176,3 +176,5 @@ details.box h3{font-size:19px;margin:16px 0 8px}details.box ul{margin:0 0 6px;pa
 .toast.act1{pointer-events:auto;display:flex;align-items:center;gap:14px}.toast button{border:0;border-radius:9px;background:var(--fire);color:var(--ink);font-weight:700;min-height:44px;padding:0 14px}
 .ring circle{stroke-linecap:butt}.seg:has([data-ct]) button{padding:0 5px;font-size:15px}.find .srch{margin:0}.find{margin-bottom:12px}
 @media(max-width:380px){.seg:has([data-ct]) button{font-size:14px;padding:0 3px}.big1{grid-template-columns:140px minmax(0,1fr)}}
+.pic{color:#4a403a}.hero,.pjc,.pp{background:#fff}.hero{padding:4px 0}.pl.sm{grid-template-columns:minmax(0,1fr) auto;min-height:60px;padding:8px 0}.pl.sm .pt b{font-size:18px;-webkit-line-clamp:1}.pl.sm .pt span{font-size:15px}.pl.sm>i{font-style:normal;font-size:24px;color:#a89d95;padding:0 4px}
+.pl:not(.sm){grid-template-columns:56px minmax(0,1fr) auto;min-height:70px;padding:8px 0}.pp{width:56px;height:56px;border-radius:10px}.pp .pic{width:52px;height:50px}.pp i svg{width:28px;height:28px}.pl:not(.sm) .pt b{font-size:18px}.pl .pt strong{font-size:17px}

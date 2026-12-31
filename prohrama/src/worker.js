@@ -1,5 +1,5 @@
 // Сервер програми: вхід за кодом і прості документи у D1.
-// Ролі: admin (Andre), boss (тато), work (працівник: без бази клієнтів, справ і цифр).
+// Ролі: admin (Andre), boss (тато, бачить те саме, що Andre), work (працівник: без бази клієнтів, справ і цифр).
 const COLS = ['tasks', 'tools', 'posts', 'stats', 'obj', 'texts', 'cfg', 'work', 'pay'];
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'], AI_DAY = 40;
 const CATS = ['Купити', 'Реклама', 'Робота', 'Покращити', 'Відео'];
@@ -210,11 +210,11 @@ export default {
       if (p === '/setup') return await setup(req, db);
       if (p === '/api/login' && m === 'POST') return await login(req, db);
       const who = await user(req, db);
-      if (p === '/api/export.csv' && m === 'GET') return await csv(url, db, who?.role === 'admin');
+      if (p === '/api/export.csv' && m === 'GET') return await csv(url, db, !!who && who.role !== 'work');
       const ft = /^\/api\/foto\/([a-z0-9]{8,30}(?:-s)?)$/.exec(p), key = url.searchParams.get('k');
       if (ft && !who && key && m === 'GET') { const real = await db.prepare("SELECT v FROM meta WHERE k='sheet'").first(); return real && same(key, real.v) ? await foto(req, db, m, ft[1]) : new Response('', { status: 404 }); }
       if (!who) return json({ error: 'login' }, 401);
-      const wk = who.role === 'work', admin = who.role === 'admin';
+      const wk = who.role === 'work', admin = !wk;
       if (p === '/api/logout' && m === 'POST') {
         const t = /(?:^|;\s*)s=([0-9a-f]{64})/.exec(req.headers.get('Cookie') || '');
         await db.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha(t[1])).run();
