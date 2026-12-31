@@ -34,3 +34,4 @@ table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:8px 0;border
 .home{color:#fff;font-weight:700;text-decoration:none;width:100%;padding:6px 0}.inst{margin-top:26px;color:var(--mut);font-size:17px}.inst summary{padding:12px 0;font-weight:700;color:var(--brick)}.inst p{margin:6px 0}
 .ic{width:30px;height:30px;fill:none;stroke:#8b8580;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle;margin-right:10px}.big .ic{display:block;width:46px;height:46px;margin:0 auto 4px}
 #stp{margin:10px 0 0}#stp+h2{margin-top:0}h3{font-size:19px;margin:14px 0 0}.t0{margin-top:6px}.t0 [aria-pressed=true]{border-color:var(--brick);box-shadow:0 0 0 2px var(--brick)}
+#fuel{margin-top:8px}#fuel button{min-height:46px}.f{border-bottom:1px solid var(--line)}.f summary{padding:14px 0;font-weight:700}.f p{margin:0 0 14px;font-size:17px}

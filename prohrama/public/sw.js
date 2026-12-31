@@ -1,7 +1,7 @@
 /* Робота без інтернету. Спершу беремо свіже з мережі, а коли її нема (або довше 4 с), то збережене.
    Дані (/api) сюди не потрапляють: останню копію тримає app.js. */
 const C = 'nb1', WAIT = 4000;
-const CORE = ['/', '/app.js', '/texts.js', '/style.css', '/icon.png', '/apple-touch-icon.png',
+const CORE = ['/', '/app.js', '/texts.js', '/pics.js', '/style.css', '/icon.png', '/apple-touch-icon.png',
  '/grubka/', '/grubka/grubka.css', '/grubka/three.min.js', '/grubka/model.js', '/grubka/grubka.js', '/grubka/pwa.js', '/grubka/app.webmanifest', '/grubka/icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
