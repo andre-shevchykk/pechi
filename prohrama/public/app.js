@@ -34,6 +34,7 @@ const I = {
  yt: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
  tt: '<path d="M13 3v12a4 4 0 11-4-4M13 3c0 3 2 5 6 5"/>',
  kurs: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>',
+ g3: '<path d="M12 2l8 4.5v11L12 22l-8-4.5v-11zM4 6.5l8 4.5 8-4.5M12 11v11"/>',
  out: '<path d="M14 4h6v16h-6M3 12h12M11 8l4 4-4 4"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[k]}</svg>`;
@@ -270,7 +271,7 @@ const pjSum = pj => { const keep = { ...p }; Object.assign(p, { sel: pj.sel, m: 
 const inp = (l, attr, v, more = '') => `<label class="f">${l}<input ${attr} value="${esc(v)}" ${more}></label>`;
 function vProekt() {
  const po = p.oid && O(p.oid);
- if (p.step === 1) return `${po ? `<p class="hint">Проєкт для: <b>${esc(oname(po))}</b></p>` : ''}${role() === 'work' || p.var ? '' : `<a class="g3b" ${po ? `data-g3="${esc(po.id)}"` : ''} href="/grubka/?z=1${po ? '&o=' + esc(po.id) : ''}">${pic(['hr'])}<span><b>Грубка 3D</b>ряди, цегла, клей, дим</span></a>`}<div class="tiles">${(p.var ? BBQ : MAIN).map((o, i) => `<button data-${p.var ? 'bq' : 'main'}="${i}">${pic(o[1])}${o[0]}</button>`).join('')}</div>`;
+ if (p.step === 1) return `${po ? `<p class="hint">Проєкт для: <b>${esc(oname(po))}</b></p>` : ''}<div class="tiles">${(p.var ? BBQ : MAIN).map((o, i) => `<button data-${p.var ? 'bq' : 'main'}="${i}">${pic(o[1])}${o[0]}</button>`).join('')}</div>`;
  if (p.step === 3) {
   if (p.mode === 't') return `<p class="hint">Перевір і за потреби зміни. Потім натисни «Відправити».</p><div id="pv"><textarea id="pvt" aria-label="Текст">${esc(p.txt)}</textarea></div>`;
   return `<p class="hint">Ось що отримають люди.</p>${p.mode === 'k' ? `<div class="two">${inp('Робота, грн', 'data-kf="kw" inputmode="numeric"', p.kw)}${inp('Матеріали, грн', 'data-kf="kmt" inputmode="numeric"', p.kmt)}${inp('Дорога, грн', 'data-kf="krd" inputmode="numeric"', p.krd)}</div>` : ''}<div id="pv"><img id="pvi" alt="Картинка для відправки"${p.url && p.blob ? ` src="${p.url}"` : ''}></div>`;
@@ -545,14 +546,14 @@ function render() {
  $('hd').textContent = S.tab === 'proekt' ? (p.step === 1 ? (p.var ? 'Барбекю' : 'Проєкт') : p.step === 2 ? pname() : 'Перед відправкою') : S.tab === 'foto' && S.sub !== '' ? FOTO[S.sub][0] : S.tab === 'obj' && S.sub ? (S.ed ? 'Змінити' : 'Обʼєкт') : S.tab === 'prac' && !admin() ? 'Мої години' : PAGES[S.tab];
  const bb = S.tab === 'proekt' ? pbar() : ''; $('bar').innerHTML = bb; $('bar').hidden = !bb; $('bar').classList.toggle('b3', p.step === 2);
  const n = admin() ? S.posts.filter(due).length + unsent().length : 0; $('burger').innerHTML = '☰ Меню' + (n ? `<i aria-label="нагадувань: ${n}">${n}</i>` : '');
- $('nav').innerHTML = NAV.map(k => `<button data-nav="${k}"${S.tab === k ? ' aria-selected="true" aria-current="page"' : ''}>${svg(k)}${k === 'foto' ? 'Фото' : PAGES[k]}</button>`).join('');
+ $('nav').innerHTML = NAV.map(k => `<button data-nav="${k}"${S.tab === k ? ' aria-selected="true" aria-current="page"' : ''}>${svg(k)}${k === 'foto' ? 'Фото' : PAGES[k]}</button>${k === 'proekt' && admin() ? `<a href="/grubka/?z=1">${svg('g3')}Грубка 3D</a>` : ''}`).join('');
  document.querySelectorAll('.qa textarea').forEach(grow);
  charts(); if (S.tab === 'proekt') savePj();
 }
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
 function go(t) { S.tab = t; S.sub = ''; S.ed = false; S.open = S.edit = S.ta = S.wa = ''; if (t === 'proekt') { p.step = 1; p.var = false; p.oid = ''; } render(); scrollTo(0, 0); }
 function drawer(o) {
- if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}${role() === 'work' ? '' : `<a class="gr" href="/grubka/?z=1">${svg('proekt')}Грубка 3D</a>`}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
+ if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
