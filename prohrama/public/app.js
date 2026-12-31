@@ -75,16 +75,29 @@ async function shareFile(blob, name) {
 /* ---------- сервер ---------- */
 const COL = ['tasks', 'tools', 'posts', 'stats', 'obj', 'texts', 'cfg', 'work', 'pay'];
 async function api(m, u, b) {
- const r = await fetch(u, { method: m, headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined });
+ const r = await fetch(u, { signal: /^\/api\/(all|doc)/.test(u) ? AbortSignal.timeout(12000) : undefined, method: m, headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined });
  if (r.status === 401) { login(); throw new Error('401'); }
  if (!r.ok) throw Object.assign(new Error(r.status), { s: r.status, why: (await r.json().catch(() => ({}))).error });
  return r.json();
 }
-let busy = 0, timer = 0;
+let busy = 0, timer = 0, off = false;
+// без інтернету: копія останніх даних (snap) і черга невідправлених змін (que) лежать у телефоні
+const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
+const que = () => LS.get('que') || {}, noNet = e => !e.s && e.message !== '401';
+const hold = (k, v) => { const q = que(); if (v) q[k] = v; else delete q[k]; return LS.set('que', Object.keys(q).length ? q : null); };
+const offSay = () => say(Object.keys(que()).length ? 'Немає інтернету. Зміни збережено в телефоні, відправлю сам.' : 'Немає інтернету. Показую останнє збережене.');
+const send = (c, id, v) => api(v === null ? 'DELETE' : 'PUT', `/api/doc/${c}/${encodeURIComponent(id)}`, v === null ? undefined : v);
+async function flush() {
+ for (const [k, [c, id, v, t]] of Object.entries(que())) {
+  try { await send(c, id, v); } catch (e) { if (noNet(e) || e.message === '401' || e.s >= 500) throw e; toast('Одну зміну сервер не прийняв'); }
+  if (que()[k]?.[3] === t) hold(k);
+ }
+}
 async function save(c, id, v) {
  busy++;
- try { await api(v === null ? 'DELETE' : 'PUT', `/api/doc/${c}/${encodeURIComponent(id)}`, v === null ? undefined : v); say(''); return true; }
- catch (e) { if (e.message !== '401') say('Не збереглось. Перевір інтернет і спробуй ще раз.'); return false; }
+ const k = c + '/' + id;
+ try { await send(c, id, v); hold(k); if (!off) say(''); return true; }
+ catch (e) { if (noNet(e) && hold(k, [c, id, v, nid()])) { off = true; offSay(); return true; } if (e.message !== '401') say('Не збереглось. Перевір інтернет і спробуй ще раз.'); return false; }
  finally { busy--; }
 }
 function put(c, o) { const i = S[c].findIndex(x => x.id === o.id); if (i < 0) S[c].push(o); else S[c][i] = o; render(); return save(c, o.id, strip(o)); }
@@ -92,7 +105,13 @@ function del(c, id) { S[c] = S[c].filter(x => x.id !== id); render(); return sav
 const typing = () => { const e = document.activeElement; return !!e && $('main').contains(e) && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName); };
 async function pull(first) {
  if (!first && (busy || typing())) return;
- const x = await api('GET', '/api/all'); if (!first && (busy || typing())) return;
+ let x;
+ try { await flush(); x = await api('GET', '/api/all'); if (!first && (busy || typing())) return; LS.set('snap', x); if (off) { off = false; first = true; say(''); } }
+ catch (e) {
+  if (!noNet(e)) throw e;
+  off = true; x = LS.get('snap'); if (!x || !first) { if (x) offSay(); throw e; }
+  for (const [c, id, v] of Object.values(que())) { x[c] = (x[c] || []).filter(d => d.id !== id); if (v) x[c].push({ ...v, id }); }
+ }
  S.me = x.me;
  for (const c of COL) {
   const a = x[c] || [];
@@ -100,20 +119,26 @@ async function pull(first) {
   else if (c === 'tools') S.tools = [...BASE.map(b => { const d = a.find(y => y.id === b.id); return d ? { ...b, take: d.take, packed: d.packed, m: d.m } : b; }), ...a.filter(y => y.my)];
   else S[c] = a;
  }
- if (admin() && first) S.users = await api('GET', '/api/users').catch(() => []);
+ if (admin() && first && !off) S.users = await api('GET', '/api/users').catch(() => []);
  render();
 }
-function login() { S.me = null; $('lg').hidden = false; $('lc').focus(); }
+function login() { LS.set('snap', null); S.me = null; $('lg').hidden = false; $('lc').focus(); }
 $('lf').onsubmit = async e => {
  e.preventDefault();
  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('lc').value }) }).catch(() => null);
  if (r?.ok) { $('lg').hidden = true; $('lc').value = ''; start(); } else $('lgT').textContent = r?.status === 429 ? 'Забагато спроб. Спробуй через 15 хвилин.' : r ? 'Код не підійшов. Спробуй ще раз.' : 'Немає інтернету.';
 };
 async function start() {
- try { await pull(true); say(''); $('nav').hidden = false; go(S.tab); } catch (e) { if (e.message !== '401') { say('Немає звʼязку. Перевір інтернет.'); setTimeout(start, 8000); } return; }
+ try { await pull(true); off ? offSay() : say(''); $('nav').hidden = false; go(S.tab); } catch (e) { if (e.message !== '401') { say('Немає звʼязку. Перевір інтернет.'); setTimeout(start, 8000); } return; }
  clearInterval(timer); timer = setInterval(() => { if (!document.hidden && S.me) pull().catch(() => {}); }, 20000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) pull().catch(() => {}); });
+// після довгої перерви відкриваємо програму наново, щоб підтягнулась нова версія
+let hid = 0;
+document.addEventListener('visibilitychange', () => {
+ if (document.hidden) { hid = Date.now(); return; }
+ if (hid && Date.now() - hid > 6 * 36e5 && navigator.onLine && !busy && !typing() && S.tab !== 'proekt') return location.reload();
+ if (S.me) pull().catch(() => {});
+});
 
 /* ---------- проєкт: норми і ціни ---------- */
 // [ключ, назва, одиниця, ціна грн за одиницю]
@@ -418,7 +443,7 @@ function render() {
 }
 function go(t) { S.tab = t; S.sub = ''; S.open = S.edit = ''; if (t === 'proekt') p.step = 1; render(); scrollTo(0, 0); }
 function drawer(o) {
- if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[role()].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
+ if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[role()].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}${role() === 'work' ? '' : `<a class="gr" href="/grubka/?z=1">${svg('proekt')}Грубка 3D</a>`}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
@@ -436,7 +461,7 @@ document.addEventListener('click', async ev => {
   const key = $('clk')?.value.trim(); if ($('clk') && !key) return toast('Спершу встав ключ'); e.disabled = true; toast('Беру цифри…');
   api('POST', '/api/site', { key: key || '' }).then(r => { S.site = r.site; render(); toast('Готово'); }, x => { e.disabled = false; toast({ key: 'Clarity не прийняв ключ', limit: 'На сьогодні досить, спробуй завтра', nokey: 'Спершу встав ключ' }[x.why] || 'Не вдалось, спробуй пізніше'); });
  } else if (d.ls) { const l = LINKS[d.ls]; share({ title: l[0], url: l[1] }); }
- else if (d.out) { if (sure(e, 'Точно вийти?')) { await api('POST', '/api/logout').catch(() => {}); location.reload(); } }
+ else if (d.out) { if (sure(e, Object.keys(que()).length ? 'Є невідправлені зміни, вони пропадуть. Вийти?' : 'Точно вийти?')) { try { await api('POST', '/api/logout'); } catch (x) { if (noNet(x)) return toast('Для виходу треба інтернет'); } LS.set('snap', null); LS.set('que', null); location.reload(); } }
  else if (e.id === 'back') { if (S.tab === 'proekt') { p.step--; p.mode = ''; } else S.sub = ''; render(); scrollTo(0, 0); }
  // проєкт
  else if (d.main) { p.sel = [...MAIN[d.main][1]]; p.ch = Math.max(0, ...p.sel.map(g => G[g][2])) || 1; p.m = !p.sel.length || p.sel.some(g => G[g][2]) ? 5 : 0; p.f = -1; calc(); p.step = 2; render(); scrollTo(0, 0); }
@@ -539,3 +564,4 @@ document.addEventListener('submit', async e => {
  else if (f.id === 'uf') { const x = Object.fromEntries(new FormData(f)); try { await api('POST', '/api/users', x); f.reset(); S.users = await api('GET', '/api/users'); toast('Додано'); render(); } catch (er) { toast(er.s === 409 ? 'Таке імʼя або код вже є, вибери інше' : 'Не вийшло, перевір код'); } }
 });
 start();
+navigator.serviceWorker?.register('/sw.js').catch(() => {});

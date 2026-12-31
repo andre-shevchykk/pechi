@@ -3,6 +3,9 @@
 const {build,count,weak,B,E,CY1}=Grubka,$=s=>document.getElementById(s);
 const VIDEO='https://www.youtube.com/watch?v=npYafPAM3C0&t=';
 const o={L:1100,edge:8,tops:2,pairs:4,door:'razom',comin:'front',mat:'top',pipe:4};
+try{const s=JSON.parse(localStorage.getItem('grubka')||'{}');for(const k in o)if(typeof s[k]===typeof o[k])o[k]=s[k]}catch{}
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',keep);
+function keep(){try{localStorage.setItem('grubka',JSON.stringify(o))}catch{}}
 let m=build(o),row=m.rows.length,cut=false,smoke=false,showWeak=false,timer=0,tab='pick',q=0;
 const cm=v=>String(Math.round(v/10)).replace('.',',');
 
@@ -191,5 +194,5 @@ $('copy').onclick=()=>{
   const t=`Ваша грубка: ширина 51, довжина ${cm(o.L)}, висота ${cm(m.H)} см\nДверцята: ${d}\nКомин: ${o.comin==='back'?'ззаду':'спереду, над дверцятами'}\nВага: приблизно ${n.kg} кг, потрібна міцна основа\n\nМатеріали:\n`+list.map(([a,q,u])=>`• ${a}: ${String(q).replace('.',',')} ${u}`).join('\n');
   navigator.clipboard.writeText(t).then(()=>toast('Скопійовано'),()=>toast('Не вдалося скопіювати'));
 };
-fit();head();calc();show();view();go2('pick');
+$('pipe').value=o.pipe;fit();head();calc();show();view();go2('pick');
 })();
