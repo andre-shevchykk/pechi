@@ -166,7 +166,7 @@ function build(o){
   rows.forEach(q=>{if(q.cl)q.todo.push(o.clean&&o.clean!=='both'?`Постав дверці на чистку ${o.clean==='left'?'зліва':'справа'}. Навпроти в середній стінці лиши отвір, щоб дістати другий канал.`:'Постав дверці на чистку з обох боків, закріпи дротом.')});
   rows.forEach(q=>q.todo=q.todo.filter(Boolean));
   const lane=2*(CY0-E),areas=[...zones.map(z=>[lane*(z.b-z.a),'канал']),[(hx1-hx0)*(hy1-hy0),'отвір під комин'],[lane*2*(ED-J),lay?'лежачий канал':'перевал'],thick?[140*270,'димар 14×27']:[195*195,'комин 33×33']].map(([a,t])=>[Math.round(a/100),t]).sort((a,b)=>a[0]-b[0]);
-  return {narrow:areas[0],lay,L,B,rows,zones,parts,open,last,lastE,first,cx,cy,H:zOf(lastE+nt+1),top:zOf(tot+1),brick,thick,nc,zOf,grateZ:4*FL+BH};
+  return {narrow:areas[0],skin:o.skin==='yes',lay,L,B,rows,zones,parts,open,last,lastE,first,cx,cy,H:zOf(lastE+nt+1),top:zOf(tot+1),brick,thick,nc,zOf,grateZ:4*FL+BH};
 }
 /* скільки цілих цеглин купити: різані куски розкладаємо по цілих */
 function count(m){

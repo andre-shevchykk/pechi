@@ -2,7 +2,7 @@
 (()=>{
 const {build,count,weak,B,E,CY1}=Grubka,$=s=>document.getElementById(s);
 const VIDEO='https://www.youtube.com/watch?v=npYafPAM3C0&t=';
-const o={L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,done:false};
+const o={L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,skin:'no',done:false};
 const autoPairs=()=>o.L<900?3:o.L<1150?4:5; // 1100 і 1150 як на двох татових грубках
 try{const s=JSON.parse(localStorage.getItem('grubka3')||'{}');for(const k in o)if(typeof s[k]===typeof o[k])o[k]=s[k]}catch{}
 if(o.damp==='side')o.damp='left';if(!['both','left','right'].includes(o.clean))o.clean='both';
@@ -68,18 +68,20 @@ function draw3d(){
     R.iron.forEach(iron);
     if(ri>=row-2)for(const [a,b,c,d] of R.wire)cube(Math.min(a,c)-2,Math.min(b,d)-2,R.z+121,Math.abs(c-a)+4,Math.abs(d-b)+4,5,'#8d9299');
   });
-  if(o.glue&&m.brick&&!heat&&row===m.rows.length)coat();
+  if(!heat&&row===m.rows.length){
+    if(m.skin)coat(0,0,m.L,B,0,m.H,.72);
+    if(o.glue&&m.brick){const hx=m.thick?190:162.5,hy=m.thick?B/2:162.5;coat(m.cx-hx,m.cy-hy,2*hx,2*hy,m.H+12,m.top,.45)}}
   if(showWeak)for(const w of weak(m)){if(w.r>row)continue;const s=w.ax==='x'?[w.pos-12,w.at?B:-14,24,14]:[w.at?m.L:-14,w.pos-12,14,24];cube(s[0],s[1],w.z-90,s[2],s[3],180,'#ff1e00')}
   if(smoke)drawSmoke();
 }
-function coat(){ // клей, алюмінієві кутики; вгорі видно сітку
-  const t=12,hx=m.thick?190:162.5,hy=m.thick?B/2:162.5,x=m.cx-hx,y=m.cy-hy,X=2*hx,Y=2*hy,z=m.H+12,h=m.top-z,G='#a9a7a2';
+function coat(x,y,X,Y,z,top,k0){ // клей, алюмінієві кутики; вище від k0 видно сітку
+  const t=12,h=top-z,G='#a9a7a2';
   cube(x-t,y-t,z,X+2*t,t,h,G);cube(x-t,y+Y,z,X+2*t,t,h,G);cube(x-t,y,z,t,Y,h,G);cube(x+X,y,z,t,Y,h,G);
   for(const a of [0,1])for(const b of [0,1]){const u=a?x+X+t:x-t,v=b?y+Y+t:y-t;cube(a?u-22:u-3,b?v:v-3,z,25,3,h,'#e6e9ec');cube(a?u:u-3,b?v-22:v-3,z,3,25,h,'#e6e9ec')}
   if(smoke)return;
-  const pts=[],z0=z+h*.45,e=t+2,ln=(a,b)=>pts.push(P(...a),P(...b));
-  for(const v of [y-e,y+Y+e]){if(cut&&v<CLIP)continue;for(let k=z0;k<m.top;k+=28)ln([x,v,k],[x+X,v,k]);for(let k=x+14;k<x+X;k+=28)ln([k,v,z0],[k,v,m.top])}
-  for(const u of [x-e,x+X+e]){const y0=cut?Math.max(y,CLIP):y;for(let k=z0;k<m.top;k+=28)ln([u,y0,k],[u,y+Y,k]);for(let k=y+14;k<y+Y;k+=28)if(k>=y0)ln([u,k,z0],[u,k,m.top])}
+  const pts=[],z0=z+h*k0,e=t+2,ln=(a,b)=>pts.push(P(...a),P(...b));
+  for(const v of [y-e,y+Y+e]){if(cut&&v<CLIP)continue;for(let k=z0;k<top;k+=28)ln([x,v,k],[x+X,v,k]);for(let k=x+14;k<x+X;k+=28)ln([k,v,z0],[k,v,top])}
+  for(const u of [x-e,x+X+e]){const y0=cut?Math.max(y,CLIP):y;for(let k=z0;k<top;k+=28)ln([u,y0,k],[u,y+Y,k]);for(let k=y+14;k<y+Y;k+=28)if(k>=y0)ln([u,k,z0],[u,k,top])}
   group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#e8762c'})));
 }
 function drawSmoke(){ // кожна нитка = один канал: 4 вгору, 2 вниз, 2 в комин
@@ -147,9 +149,11 @@ function plan(){
 let list=[],n=null;
 const BRKG=4.5; // цеглина з розчином, кг
 let PM=31; // цеглин на метр димаря: на ребро 4 в ряду, за ДБН 5 ложком
-// стягуємо цегляний комин: 1,35 м по колу (за ДБН 1,83); клей 10 кг/м² (мішок на 2,5 м², шар десь 7 мм) і 10% запасу;
-// сітка 2 шари, смуги по 1 м, нахлест 10 см по колу й по висоті, 5% запасу; кутик на 4 ріжки
-const wrap=(m,h,p=m.thick?1.83:1.35)=>m.brick&&o.glue?{glue:Math.ceil(h*p*10*1.1/25),mesh:Math.ceil((p+.1)*(h+.1*(Math.ceil((h-.1)/.9)-1))*2*1.05),ang:Math.ceil(4*h/3)}:{glue:0,mesh:0,ang:0};
+// клей і сітка: клей 10 кг/м² (мішок на 2,5 м², шар десь 7 мм) і 10% запасу; сітка 2 шари, смуги по 1 м,
+// нахлест 10 см по колу й по висоті, 5% запасу; кутик на 4 ріжки. p по колу, h висота, м
+const wrap=()=>{const a=[];if(m.brick&&o.glue)a.push([m.thick?1.83:1.35,o.pipe]);if(m.skin)a.push([2*(m.L+B)/1000+.05,m.H/1000]);
+  const S=f=>Math.ceil(a.reduce((t,[p,h])=>t+f(p,h),0)-1e-6);
+  return {n:[m.skin&&'грубку',m.brick&&o.glue&&'комин'].filter(Boolean).join(' і '),glue:S((p,h)=>h*p*10*1.1/25),mesh:S((p,h)=>(p+.1)*(h+.1*(Math.ceil((h-.1)/.9)-1))*2*1.05),ang:S((p,h)=>4*h/3)}};
 const ICO0={'Клей':'bag','Сітка':'gr','Кутик':'ang'};
 const ICO={ // сірі обриси; перше слово = початок назви в списку
   stack:['','<path d="M2 25h13v6H2zM17 25h13v6H17zM9.5 17h13v6h-13z"/>'],bag:['Мертель','<path d="M6 7c4 2 16 2 20 0l1.5 21c-5 2-18 2-23 0zM6 7L4 3M26 7l2-4M6 7c4-2 16-2 20 0"/><text x="16" y="21" font-size="8" text-anchor="middle" fill="#8b8580" stroke="none" font-family="system-ui,sans-serif" font-weight="700">МШ</text>'],
@@ -162,13 +166,13 @@ function calc(){
   PM=m.thick?65:31;n=count(m);const more=m.brick?Math.max(0,Math.round(o.pipe*PM)-(m.thick?5:4)*m.nc):0;
   n.red.need+=more;n.kg=Math.round((n.kg+more*BRKG)/50)*50;const up=(v,s)=>Math.ceil(v/s)*s,all=n.fire.need+n.red.need,buyF=up(n.fire.need*1.1,10),buyR=up(n.red.need*1.1,10),mer=Math.ceil(7*all/350);
   $('kBrI').innerHTML=ico('stack');$('kMeI').innerHTML=ico('bag');$('kKgI').innerHTML=ico('kg');
-  const w=wrap(m,o.pipe);
+  const w=wrap();
   list=[['Цегла вогнетривка',buyF,'шт'],['Цегла червона',buyR,'шт'],['Мертель',mer,'мішків'],['Дріт 2 мм',up(n.wire+5,5),'м'],['Кутник 40 мм',o.door==='razom'?1:2,'м'],['Рушта',1,'шт'],
     ...(o.door==='razom'?[['Дверцята високі, 25×50 см',1,'шт']]:[[o.door==='sklo'?'Дверцята зі склом':'Дверцята топкові',1,'шт'],['Дверцята піддувала',1,'шт']]),
-    ['Дверці на чистку 13×13',(o.clean==='both'?2:1)*(m.lay?2:1),'шт'],['Шибер',1,'шт'],['Труба сендвіч 150',m.brick?0:o.pipe,'м'],['Клей для печей, 25 кг',w.glue,'мішків'],['Сітка на комин',w.mesh,'м²'],['Кутик алюмінієвий 3 м',w.ang,'шт']].filter(r=>r[1]).map(r=>r[2]==='мішків'?[r[0],r[1],r[1]===1?'мішок':r[1]<5?'мішки':'мішків']:r);
+    ['Дверці на чистку 13×13',(o.clean==='both'?2:1)*(m.lay?2:1),'шт'],['Шибер',1,'шт'],['Труба сендвіч 150',m.brick?0:o.pipe,'м'],['Клей термостійкий, 25 кг',w.glue,'мішків'],['Сітка фасадна',w.mesh,'м²'],['Кутик алюмінієвий 3 м',w.ang,'шт']].filter(r=>r[1]).map(r=>r[2]==='мішків'?[r[0],r[1],r[1]===1?'мішок':r[1]<5?'мішки':'мішків']:r);
   $('kBr').textContent=buyF+buyR;$('kMe').textContent=mer;$('kKg').textContent='≈'+(n.kg/1000).toFixed(1).replace('.',',')+' т';
   $('mat').innerHTML=list.map(([a,q,u])=>`<tr><td>${ico(ICO0[a.split(' ')[0]]||Object.keys(ICO).find(k=>ICO[k][0]&&a.startsWith(ICO[k][0])))}${a}</td><td>${String(q).replace('.',',')} ${u}</td></tr>`).join('');
-  $('detail').textContent=`На грубку піде приблизно ${up(all,10)} цеглин${m.brick?`, з них димар ${up(o.pipe*PM,10)}`:''}. У списку вже є запас 10%, бо цегла бʼється.${w.glue?' На комин: клей шаром десь 7 мм (мішок на 2,5 м²), сітка у 2 шари з нахлестом 10 см, кутики на 4 ріжки.':''}`;mkMsg();
+  $('detail').textContent=`На грубку піде приблизно ${up(all,10)} цеглин${m.brick?`, з них димар ${up(o.pipe*PM,10)}`:''}. У списку вже є запас 10%, бо цегла бʼється.${w.glue?` На ${w.n}: клей шаром десь 7 мм (мішок на 2,5 м²), сітка у 2 шари з нахлестом 10 см, кутики на 4 ріжки.`:''}`;mkMsg();
   checks();
 }
 
@@ -182,7 +186,8 @@ function checks(){
     ['ask',`Вага приблизно ${Math.round(n.kg/50)*50} кг`,`Основа рівно під грубку: 51×${cm(o.L)} см. Глибина приблизно 50 см: 25 см щебеню і 25 см бетону. Якщо земля мокра або глина, глибше.`],
     ['ask','Шибер з отвором','Отвір від 15×15 мм (ДБН). Або зріж ріжок шибера, щоб дірка була завжди. Не закривати, поки є жар, і поставити датчик чадного газу.'],
     ...(m.brick?[['ask',`Із них димар ${Math.round(o.pipe*PM*BRKG/50)*50} кг`,m.thick?'Комин за ДБН важчий, тому основа й стінки під ним мають бути міцні.':'Стінка тонка, тому комин треба стягнути від низу до верху.'],
-      ...(o.glue?[['ok','Комин стягнуто','Клей товсто, десь 7 мм, сітка у 2 шари з нахлестом 10 см, кутики на 4 ріжках. Клей бери для печей: звичайний фасадний тримає лише до 70°.']]:m.thick?[]:[['no','Комин ще не стягнутий','У кроці «Де комин?» вибери «так, стягнути»: додасться клей, кутики й сітка.']])]:[]),
+      ...(o.glue?[['ok','Комин стягнуто','Клей товсто, десь 7 мм, сітка у 2 шари з нахлестом 10 см, кутики на 4 ріжках. Клей бери термостійкий: звичайний фасадний тримає лише до 70°.']]:m.thick?[]:[['no','Комин ще не стягнутий','У кроці «Де комин?» вибери «так, стягнути»: додасться клей, кутики й сітка.']])]:[]),
+    ...(m.skin?[['ask','Грубку обтягуємо одразу, ще мокру','Клей термостійкий, сітка у 2 шари. Тому перші дні топи потроху, щоб волога вийшла повільно.']]:[]),
     ...(o.fuel==='coal'?[[m.brick?'ask':'no',m.brick?'Вугілля':'Вугілля не для сендвіч-труби',m.brick?'Горить гарячіше за дрова. Топка лише з вогнетривки, рушта товста.':'ДБН не дозволяє нержавійку для вугілля. Вибери димар із цегли.']]:[]),
     ...(m.lay?[['ask','Лежачий канал зверху','Дим проходить довше, тому тяга слабша. Скільки рядів і де чистка, має сказати тато.']]:[]),
     ['no','Порядовку ще не перевірив майстер','До цього за нею не класти.']];
@@ -240,6 +245,7 @@ const Q=[
   {t:'Скільки каналів?',k:'pairs',mode:'cut',opt:[[3,'6 каналів','2 вгору, 2 вниз, 2 в комин'],[4,'8 каналів','4 вгору, 2 широкі вниз, 2 в комин'],[5,'10 каналів','4 вгору, 4 вниз, 2 в комин']],
     off:v=>v===4&&o.L<900||v===5&&o.L<1000,rec:()=>autoPairs()},
   {t:'Яка цегла?',k:'mat',mode:'all',opt:[['fire','Вогнетривка','основа й комин червоні','Кладемо так'],['red','Червона','лише топка вогнетривка']]},
+  {t:'Обтягнути грубку клеєм?',k:'skin',mode:'all',opt:[['no','Ні','лишаємо цеглу'],['yes','Так, обтягнути','додасться клей, сітка у 2 шари й кутики']]},
 ];
 function ask(){
   const c=Q[q];$('q').textContent=c.t;$('stp').textContent=`Крок ${q+1} з ${Q.length}`;$('dots').innerHTML=Q.map((_,i)=>`<i class="${i<=q?'on':''}"></i>`).join('');
@@ -278,7 +284,7 @@ let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');
 let own=false; // текст змінили руками, більше не перезаписуємо
 function mkMsg(){
   if(own)return;const d={razom:'високі, топка й піддувало разом',okremo:'топкові й піддувало окремо',sklo:'зі склом'}[o.door];
-  $('msg').value=`Ваша грубка: ширина 51, довжина ${cm(o.L)}, висота ${cm(m.H)} см\nДверцята: ${d}\nКомин: ${!o.cx?'спереду, над дверцятами':o.cx>o.L*.66?'ззаду':'посередині'}${m.cy<200?', ліворуч':m.cy>310?', праворуч':''}, ${m.brick?m.thick?'із цегли, стінка 12 см':'із цегли':'сендвіч-труба'}${m.brick&&o.glue?', стягнутий клеєм і сіткою у 2 шари':''}\nВага: приблизно ${n.kg} кг, потрібна міцна основа\n\nМатеріали:\n`+list.map(([a,q,u])=>`• ${a}: ${String(q).replace('.',',')} ${u}`).join('\n');
+  $('msg').value=`Ваша грубка: ширина 51, довжина ${cm(o.L)}, висота ${cm(m.H)} см\nДверцята: ${d}\nКомин: ${!o.cx?'спереду, над дверцятами':o.cx>o.L*.66?'ззаду':'посередині'}${m.cy<200?', ліворуч':m.cy>310?', праворуч':''}, ${m.brick?m.thick?'із цегли, стінка 12 см':'із цегли':'сендвіч-труба'}${m.brick&&o.glue?', стягнутий клеєм і сіткою у 2 шари':''}${m.skin?'\nГрубка обтягнута клеєм і сіткою у 2 шари':''}\nВага: приблизно ${n.kg} кг, потрібна міцна основа\n\nМатеріали:\n`+list.map(([a,q,u])=>`• ${a}: ${String(q).replace('.',',')} ${u}`).join('\n');
 }
 $('msg').oninput=()=>{own=true;$('msg0').hidden=false};
 $('msg0').onclick=()=>{own=false;$('msg0').hidden=true;mkMsg()};
