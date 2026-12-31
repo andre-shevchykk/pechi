@@ -173,7 +173,7 @@ async function csv(url, db, admin) {
   if (!admin && (!real || !same(k, real.v))) return new Response('', { status: 404 });
   const { results } = await db.prepare("SELECT data FROM docs WHERE col='obj'").all();
   const q = v => { const s = String(v ?? ''); return '"' + (/^[=+@-]/.test(s) ? ' ' + s : s).replace(/"/g, '""') + '"'; };
-  const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (a.st !== 'done') - (b.st !== 'done') || (b.date || '').localeCompare(a.date || ''));
+  const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (a.st === 'done') - (b.st === 'done') || (b.date || '9').localeCompare(a.date || '9'));
   // колонки в тому ж порядку, що в таблиці «база клієнтів»
   const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар, дні', 'фото', 'фото', 'пішло матеріалів', 'відгук'];
   const nm = { v: 'вогнетривка', c: 'червона', m: 'мертель', z: 'цемент', k: 'клей', u: 'кутник' }, pic = x => x ? `${url.origin}/api/foto/${x}-s${admin ? '' : '?k=' + k}` : '';
