@@ -48,7 +48,7 @@ function iron(i){
   else cube(i.x0,i.y0,i.z0,i.x1-i.x0,i.y1-i.y0,i.z1-i.z0,DK);
 }
 /* теплова картинка: 0 холодно, 1 найгарячіше. Оцінка за тим, який дим поруч, а не вимір */
-const PAL=[[27,42,138],[123,42,154],[216,54,58],[255,154,31],[255,233,90]];
+const PAL=[[24,60,190],[30,170,220],[90,200,90],[255,205,40],[222,30,24]];
 const pal=t=>{t=Math.max(0,Math.min(.999,t))*4;const i=t|0,f=t-i;return '#'+PAL[i].map((v,k)=>Math.round(v+(PAL[i+1][k]-v)*f).toString(16).padStart(2,'0')).join('')};
 function warm(b,r){
   const x=b.x+b.dx/2,z=m.zones,n=z.length;
@@ -84,9 +84,11 @@ function drawSmoke(){ // кожна нитка = один канал: 4 вгор
   const T=o.fuel==='coal'?['1000–1200°','600–800°','350–500°','150–250°']:['800–1000°','500–700°','300–450°','120–250°'],mx=mid(z[z.length-1]),d1=mid(dn[0]);
   tag(T[0],P(300,B/2,470));tag(T[1],P(mx,B/2,m.zOf(m.first+2)));tag(T[2],P(d1,B/2,m.zOf(m.last-1)));tag(T[3],P(m.cx,B/2,m.H+190));
   // сажа лягає на дно: під опускним каналом і в лежачому каналі
-  const heap=(x0,x1,z0,h)=>{for(const y of [77,293])for(let i=0;i<5;i++){const w=(x1-x0)/5,k=h*(.55+.45*Math.sin((i+.5)/5*Math.PI));cube(x0+i*w,y,z0,w,140,k,'#0f0e0d',1,true)}};
-  heap(z[0].a+8,z[up0-1].b-8,m.zOf(m.first)-2,62);tag('сажа',P(z[0].a+60,B/2,m.zOf(m.first)+10),1);
-  if(m.lay){heap(80,m.L-80,m.zOf(m.last+2)-2,46);tag('сажа',P(m.cx>m.L/2?m.L*.42:m.L-160,B/2,m.zOf(m.last+2)+30),1)}
+  const heap=(x,w,z0,h)=>{for(const y of [144,366]){if(cut&&y<CLIP)continue;
+    for(const [dx,dy,k] of [[0,0,1],[-.42,18,.6],[.45,-14,.55],[.1,30,.5]]){const g=new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),q=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:'#0b0a0a'}));q.scale.set(66*k+8,h*k,w*k);q.position.copy(P(x+dx*w,y+dy,z0));group.add(q)}}};
+  const dz=z.slice(0,up0),dx0=(dz[1].a+dz[dz.length-1].b)/2;
+  heap(dx0,Math.min(150,(dz[dz.length-1].b-dz[1].a)/2),m.zOf(m.first)-2,105);tag('сажа',P(dx0,B+40,m.zOf(m.first)-175),1);
+  if(m.lay){const lx=Math.min(m.cx,m.L-170);heap(lx,120,m.zOf(m.last+2)-2,85);heap((lx+z[0].b)/2,90,m.zOf(m.last+2)-2,50);tag('сажа',P(lx,B+40,m.zOf(m.last+2)-175),1)}
   tint();
 }
 function tag(t,p,s){
@@ -132,7 +134,9 @@ function plan(){
 
 /* ---------- матеріали ---------- */
 let list=[],n=null;
-const BRKG=4.5,PM=31; // цеглина з розчином, кг; цеглин на метр димаря (4 в ряду на ребро)
+const BRKG=4.5; // цеглина з розчином, кг
+let PM=31; // цеглин на метр димаря: на ребро 4 в ряду, за ДБН 5 ложком
+const ICO0={'Клей':'bag','Сітка':'gr'};
 const ICO={ // сірі обриси; перше слово = початок назви в списку
   stack:['','<path d="M2 25h13v6H2zM17 25h13v6H17zM9.5 17h13v6h-13z"/>'],bag:['Мертель','<path d="M6 7c4 2 16 2 20 0l1.5 21c-5 2-18 2-23 0zM6 7L4 3M26 7l2-4M6 7c4-2 16-2 20 0"/><text x="16" y="21" font-size="8" text-anchor="middle" fill="#8b8580" stroke="none" font-family="system-ui,sans-serif" font-weight="700">МШ</text>'],
   kg:['','<path d="M3 27h26v4H3zM6 27l3-16h14l3 16M7 11h18V7H7z"/><circle cx="16" cy="19" r="5"/><path d="M16 19l2.5-3"/>'],
@@ -141,14 +145,14 @@ const ICO={ // сірі обриси; перше слово = початок н�
   cl:['Дверці','<path d="M5 5h22v22H5zM9 9h14v14H9zM19 16h2"/>'],dr:['Дверцята','<path d="M6 3h20v26H6zM10 7h12v12H10zM10 24h12"/>'],sh:['Шибер','<path d="M2 12h20v10H2zM22 15h8v4h-8"/><circle cx="16" cy="17" r="1.5"/>'],pi:['Труба','<path d="M9 5v23M23 5v23"/><ellipse cx="16" cy="5" rx="7" ry="2.5"/><path d="M9 28c0 3 14 3 14 0"/>']};
 const ico=k=>k?`<svg class="ic" viewBox="0 0 32 33" aria-hidden="true">${ICO[k][1]}</svg>`:'';
 function calc(){
-  n=count(m);const more=m.brick?Math.max(0,Math.round(o.pipe*PM)-4*m.nc):0;
+  PM=m.thick?65:31;n=count(m);const more=m.brick?Math.max(0,Math.round(o.pipe*PM)-(m.thick?5:4)*m.nc):0;
   n.red.need+=more;n.kg=Math.round((n.kg+more*BRKG)/50)*50;const up=(v,s)=>Math.ceil(v/s)*s,all=n.fire.need+n.red.need,buyF=up(n.fire.need*1.1,10),buyR=up(n.red.need*1.1,10),mer=Math.ceil(7*all/350);
   $('kBrI').innerHTML=ico('stack');$('kMeI').innerHTML=ico('bag');$('kKgI').innerHTML=ico('kg');
   list=[['Цегла вогнетривка',buyF,'шт'],['Цегла червона',buyR,'шт'],['Мертель',mer,'мішків'],['Дріт 2 мм',up(n.wire+5,5),'м'],['Кутник 40 мм',o.door==='razom'?1:2,'м'],['Рушта',1,'шт'],
     ...(o.door==='razom'?[['Дверцята високі, 25×50 см',1,'шт']]:[[o.door==='sklo'?'Дверцята зі склом':'Дверцята топкові',1,'шт'],['Дверцята піддувала',1,'шт']]),
-    ['Дверці на чистку 13×13',(o.clean==='both'?2:1)*(m.lay?2:1),'шт'],['Шибер',1,'шт'],['Труба сендвіч 150',m.brick?0:o.pipe,'м']].filter(r=>r[1]);
+    ['Дверці на чистку 13×13',(o.clean==='both'?2:1)*(m.lay?2:1),'шт'],['Шибер',1,'шт'],['Труба сендвіч 150',m.brick?0:o.pipe,'м'],['Клей на димар',m.brick&&!m.thick?Math.ceil(o.pipe*1.32/2.5):0,'мішків'],['Сітка на димар',m.brick&&!m.thick?up(o.pipe*1.32*1.1,1):0,'м²']].filter(r=>r[1]);
   $('kBr').textContent=buyF+buyR;$('kMe').textContent=mer;$('kKg').textContent='≈'+(n.kg/1000).toFixed(1).replace('.',',')+' т';
-  $('mat').innerHTML=list.map(([a,q,u])=>`<tr><td>${ico(Object.keys(ICO).find(k=>ICO[k][0]&&a.startsWith(ICO[k][0])))}${a}</td><td>${String(q).replace('.',',')} ${u}</td></tr>`).join('');
+  $('mat').innerHTML=list.map(([a,q,u])=>`<tr><td>${ico(ICO0[a.split(' ')[0]]||Object.keys(ICO).find(k=>ICO[k][0]&&a.startsWith(ICO[k][0])))}${a}</td><td>${String(q).replace('.',',')} ${u}</td></tr>`).join('');
   $('detail').textContent=`На грубку піде приблизно ${up(all,10)} цеглин${m.brick?`, з них димар ${up(o.pipe*PM,10)}`:''}. У списку вже є запас 10%, бо цегла бʼється.`;mkMsg();
   checks();
 }
@@ -159,20 +163,30 @@ function checks(){
   const w=weak(m),h=((m.brick?m.H:m.top)-m.grateZ)/1000+o.pipe,f=x=>x.toFixed(1).replace('.',','),area=o.L*B/1e6,rows=[...new Set(w.map(x=>x.r))];
   const C=[[h>=5?'ok':'no',h>=5?'Тяга: висоти вистачає':'Тяга: труба закоротка',`Від рушти до верху труби ${f(h)} м. За ДБН треба від 5 м.`],
     [m.narrow[0]>=280?'ok':'no',m.narrow[0]>=280?'Дим проходить скрізь':'Завузько для диму',`Найвужче місце: ${m.narrow[1]}, ${m.narrow[0]} см². За ДБН канал для такої грубки від 14×20, це 280 см².`],
-    ...(m.brick?[]:[['ask','Труба 150 вужча за канали','Її отвір 177 см². ДБН радить не менше за канал, тобто трубу 200. На татовій грубці 150 і 4 метри тягне добре.']]),
     [w.length?'ask':'ok',w.length?`Слабкі місця: ${w.length}`:'Шви перевʼязані',w.length?`Шов над швом у рядах ${rows.join(', ')}. Там обовʼязково дріт. Особливо де найгарячіше: перекриття топки й задні канали, глянь кнопку «Тепло».`:'Ніде шов не стоїть над швом.',w.length?'weak':''],
     ['ask',`Вага приблизно ${Math.round(n.kg/50)*50} кг`,`Основа рівно під грубку: 51×${cm(o.L)} см. Глибина приблизно 50 см: 25 см щебеню і 25 см бетону. Якщо земля мокра або глина, глибше.`],
     ['ask','Шибер з отвором','Отвір від 15×15 мм (ДБН). Або зріж ріжок шибера, щоб дірка була завжди. Не закривати, поки є жар, і поставити датчик чадного газу.'],
-    ...(m.brick?[['ask','Цегляний димар і дерево','За ДБН: біля даху 13 см, у стелі 38 см від диму до захищеного дерева. Дві плити пресованої вати з фольгою (6 см): це менше за ДБН. За моїм розрахунком, коли дим 200°, дерево за ватою має десь 75°, а коли 400°, десь 135°. Дерево довго тримати гарячішим за 100° не можна.'],
-      ['ask',`Із них димар ${Math.round(o.pipe*PM*BRKG/50)*50} кг`,'Стінки димаря 6,5 см, як у вас. За ДБН для цегли треба 12 см, тоді він удвічі важчий.']]:[]),
+    ...(m.brick?[['ask',`Із них димар ${Math.round(o.pipe*PM*BRKG/50)*50} кг`,m.thick?'Димар за ДБН важчий, тому основа й стінки під ним мають бути міцні.':'Обовʼязково стягни його клеєм і сіткою, від низу до верху.']]:[]),
     ...(o.fuel==='coal'?[[m.brick?'ask':'no',m.brick?'Вугілля':'Вугілля не для сендвіч-труби',m.brick?'Горить гарячіше за дрова. Топка лише з вогнетривки, рушта товста.':'ДБН не дозволяє нержавійку для вугілля. Вибери димар із цегли.']]:[]),
-    ...(m.brick?[]:[['ask','Сендвіч-труба і дерево: 13 см','Стільки до дерева за ДБН, прохід закрити негорючим. Менше можна, лише якщо дозволяє паспорт: там число після літери G, це міліметри. Для прикладу, Schiedel 150: ізоляція 50 мм дає G25, ізоляція 25 мм дає G75.']]),
-    ['ask','Деревʼяна стіна поруч: 32 см','Стільки від грубки до дерева за ДБН, бо стінка каналів 6,5 см. Якщо стіна захищена, 26 см.'],
-    ['ask','Підлога перед дверцятами','На деревʼяній підлозі металевий лист 70×50 см (ДБН).'],
     ...(m.lay?[['ask','Лежачий канал зверху','Дим проходить довше, тому тяга слабша. Скільки рядів і де чистка, має сказати тато.']]:[]),
     ['no','Порядовку ще не перевірив майстер','До цього за нею не класти.']];
   $('checks').innerHTML=C.map(([k,t,d,b])=>`<div class="c ${k}"><b>${k==='ok'?'✓':k==='no'?'✕':'!'}</b><div><strong>${t}</strong><span>${d}</span>${b?`<br><button id="wk">${showWeak?'Сховати':'Показати на грубці'}</button>`:''}</div></div>`).join('');
+  norms();
   if($('wk'))$('wk').onclick=()=>{showWeak=!showWeak;if(showWeak){cut=smoke=heat=false;row=m.rows.length}sync();checks()};
+}
+
+/* як робимо ми і як за ДБН В.2.5-67 */
+function norms(){
+  const N=[...(m.brick?[['Стінка цегляного димаря','6,5 см на ребро, стягнуто клеєм і сіткою','12 см. Вибери «цегла 12 см» у кроці «Де комин?»'],
+      ['Дерево біля димаря','дві плити пресованої вати з фольгою, 6 см','біля даху 13 см; у стелі 50 см від диму до дерева, 38 см до захищеного']]:
+     [['Труба','сендвіч 150, на 4 метрах тягне добре','отвір не менший за канал: для каналу 14×20 це труба 200'],
+      ['Дерево біля сендвіч-труби','OSB із зазором, прохід закрито негорючим','біля даху 13 см. У паспорті труби число після G, це відступ у міліметрах. Schiedel 150: ізоляція 50 мм G25, ізоляція 25 мм G75']]),
+    ['Висота від рушти до верху','4 м над грубкою','від 5 м'],
+    ['Отвір у шибері','отвір або зрізаний ріжок','від 15×15 мм'],
+    ['Деревʼяна стіна біля грубки',null,'32 см, а якщо стіна захищена, 26 см (стінка каналів 6,5 см)'],
+    ['Підлога перед дверцятами',null,'на дереві металевий лист 70×50 см'],
+    ['Вугілля',null,'не для нержавійки, лише цегляний димар']];
+  $('norms').innerHTML=N.map(([t,a,b])=>`<div class="n"><strong>${t}</strong>${a?`<div><em>Ми</em>${a}</div>`:''}<div><em class="d">ДБН</em>${b}</div></div>`).join('')+(m.brick&&!m.thick?'<p class="hint">Про вату: за моїм розрахунком, коли дим 200°, дерево за 6 см вати має десь 75°, а коли 400°, десь 135°. Довго тримати дерево гарячішим за 100° не можна.</p>':'');
 }
 
 /* ---------- вибір: одне питання на екрані ---------- */
@@ -196,9 +210,9 @@ const Q=[
     on(){note();$('len').oninput=e=>{const back=o.cx&&o.cx>=o.L-170;o.L=+e.target.value;if(o.cx)o.cx=back?o.L-163:Math.min(o.cx,o.L-163);if(o.auto||o.pairs===5&&o.L<1000||o.pairs===4&&o.L<900){o.pairs=autoPairs();o.auto=true}ch(1)};$('h').oninput=e=>{o.edge=+e.target.value;ch(1)};for(const b of $('a').querySelectorAll('[data-tp]'))b.onclick=()=>{o.tops=+b.dataset.tp;ch()}}},
   {t:'Які дверцята?',k:'door',mode:'door',opt:[['razom','Високі','топка й піддувало в одній рамі','Ставимо найчастіше'],['okremo','Двоє окремих','топка і піддувало'],['sklo','Зі склом','видно вогонь, піддувало окремо']]},
   {t:'Де комин?',html:()=>{const c=at();return `<p class="hint">Потягни комин куди треба: назад, посередині, вліво, вправо.</p><svg id="drag" viewBox="-70 -30 ${o.L+230} ${B+60}"><rect width="${o.L}" height="${B}" rx="8" fill="#c0563a"/><rect x="-40" y="118" width="36" height="274" fill="#333"/><text transform="translate(${o.cx&&o.cx<o.L*.55?o.L-45:48} ${B/2}) rotate(-90)" font-size="40" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">${o.cx&&o.cx<o.L*.55?'зад':'дверцята'}</text><g id="cm" transform="translate(${c[0]-162} ${c[1]-162})"><rect x="${o.damp==='front'?-170:o.damp==='back'?162:122}" y="${o.damp==='left'?-170:o.damp==='right'?162:122}" width="${/front|back/.test(o.damp)?333:80}" height="${/front|back/.test(o.damp)?80:333}" rx="8" fill="#444"/><rect width="325" height="325" rx="8" fill="#ffb800" stroke="#1d1a18" stroke-width="6"/><circle cx="162" cy="162" r="80" fill="#1d1a18"/></g></svg>
-    <p class="hint">${o.cx?'Останній канал угорі лягає і веде дим до комина. Канали тоді на два ряди нижчі.':'Спереду, над дверцятами: дим одразу йде вгору.'}</p><h3>Димар далі</h3><div class="two t0"><button data-c="pipe" aria-pressed="${o.chim==='pipe'}">сендвіч-труба</button><button data-c="brick" aria-pressed="${o.chim==='brick'}">із цегли</button></div><h3>Шибер витягати</h3><div class="four t0">${DR.map(([v,t])=>`<button data-d="${v}" aria-pressed="${o.damp===v}">${t}</button>`).join('')}</div>${outOk(o.damp)?'':'<p class="hint warn">Так він висуватиметься над грубкою, дістати незручно. Краще назовні.</p>'}`},
+    <p class="hint">${o.cx?'Останній канал угорі лягає і веде дим до комина. Канали тоді на два ряди нижчі.':'Спереду, над дверцятами: дим одразу йде вгору.'}</p><h3>Димар далі</h3><div class="two t0"><button data-c="pipe" aria-pressed="${o.chim==='pipe'}">сендвіч-труба</button><button data-c="brick" aria-pressed="${o.chim==='brick'}">цегла на ребро, як ми</button><button data-c="dbn" aria-pressed="${o.chim==='dbn'}" class="wide">цегла 12 см, за ДБН</button></div><h3>Шибер витягати</h3><div class="four t0">${DR.map(([v,t])=>`<button data-d="${v}" aria-pressed="${o.damp===v}">${t}</button>`).join('')}</div>${outOk(o.damp)?'':'<p class="hint warn">Так він висуватиметься над грубкою, дістати незручно. Краще назовні.</p>'}`},
     on(){const g=$('drag'),c=$('cm');let st=null,cur=null;const W=()=>(o.L+230)/g.clientWidth;
-      const lim=(x,y)=>[Math.max(163,Math.min(o.L-163,x)),Math.max(163,Math.min(B-163,y))];
+      const lim=(x,y)=>m.thick?[Math.max(190,Math.min(o.L-190,x)),B/2]:[Math.max(163,Math.min(o.L-163,x)),Math.max(163,Math.min(B-163,y))];
       g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);st=[e.clientX,e.clientY,...at()];cur=null};
       g.onpointermove=e=>{if(!st)return;cur=lim(st[2]+(e.clientX-st[0])*W(),st[3]+(e.clientY-st[1])*W());c.setAttribute('transform',`translate(${cur[0]-162} ${cur[1]-162})`)};
       g.onpointerup=e=>{if(!st)return;const b=g.getBoundingClientRect();if(Math.hypot(e.clientX-st[0],e.clientY-st[1])<6||!cur)cur=lim((e.clientX-b.left)*W()-70,(e.clientY-b.top)*W()-30);st=null;
@@ -247,7 +261,7 @@ let tt;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');
 let own=false; // текст змінили руками, більше не перезаписуємо
 function mkMsg(){
   if(own)return;const d={razom:'високі, топка й піддувало разом',okremo:'топкові й піддувало окремо',sklo:'зі склом'}[o.door];
-  $('msg').value=`Ваша грубка: ширина 51, довжина ${cm(o.L)}, висота ${cm(m.H)} см\nДверцята: ${d}\nКомин: ${!o.cx?'спереду, над дверцятами':o.cx>o.L*.66?'ззаду':'посередині'}${m.cy<200?', ліворуч':m.cy>310?', праворуч':''}, ${m.brick?'із цегли':'сендвіч-труба'}\nВага: приблизно ${n.kg} кг, потрібна міцна основа\n\nМатеріали:\n`+list.map(([a,q,u])=>`• ${a}: ${String(q).replace('.',',')} ${u}`).join('\n');
+  $('msg').value=`Ваша грубка: ширина 51, довжина ${cm(o.L)}, висота ${cm(m.H)} см\nДверцята: ${d}\nКомин: ${!o.cx?'спереду, над дверцятами':o.cx>o.L*.66?'ззаду':'посередині'}${m.cy<200?', ліворуч':m.cy>310?', праворуч':''}, ${m.brick?m.thick?'із цегли, стінка 12 см':'із цегли, стягнутий клеєм і сіткою':'сендвіч-труба'}\nВага: приблизно ${n.kg} кг, потрібна міцна основа\n\nМатеріали:\n`+list.map(([a,q,u])=>`• ${a}: ${String(q).replace('.',',')} ${u}`).join('\n');
 }
 $('msg').oninput=()=>{own=true;$('msg0').hidden=false};
 $('msg0').onclick=()=>{own=false;$('msg0').hidden=true;mkMsg()};
