@@ -8,6 +8,7 @@ const SQL = [
   'CREATE TABLE IF NOT EXISTS docs (col TEXT, id TEXT, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (col, id))',
   'CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, role TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, name TEXT NOT NULL, exp INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, ua TEXT NOT NULL, city TEXT NOT NULL, seen INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS fails (ip TEXT NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, data BLOB NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
@@ -35,8 +36,21 @@ async function body(req) {
 async function user(req, db) {
   const m = /(?:^|;\s*)s=([0-9a-f]{64})/.exec(req.headers.get('Cookie') || '');
   if (!m) return null;
-  const r = await db.prepare('SELECT u.name, u.role FROM sessions s JOIN users u ON u.name=s.name WHERE s.hash=? AND s.exp>?').bind(await sha(m[1]), Date.now()).first();
+  const r = await db.prepare('SELECT u.name, u.role, s.hash FROM sessions s JOIN users u ON u.name=s.name WHERE s.hash=? AND s.exp>?').bind(await sha(m[1]), Date.now()).first();
   return r ?? null;
+}
+// запасний код Andre: ним завжди можна увійти, і лише з ним можна змінити коди. Показуємо один раз
+const recN = c => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function recOk(db, c) {
+  const n = recN(c), r = n.length === 16 && await db.prepare("SELECT v FROM meta WHERE k='rec'").first();
+  if (!r) return false;
+  const [salt, hash] = r.v.split(':');
+  return same(await kdf(n, salt), hash);
+}
+async function recNew(db) {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = [...crypto.getRandomValues(new Uint8Array(16))].map(b => A[b & 31]).join(''), salt = rnd(16);
+  const r = await db.prepare("INSERT INTO meta VALUES ('rec', ?) ON CONFLICT(k) DO NOTHING RETURNING k").bind(salt + ':' + await kdf(c, salt)).first();
+  return r ? json({ code: c.match(/.{4}/g).join('-') }) : json({ error: 'busy' }, 409);
 }
 async function login(req, db) {
   const ip = req.headers.get('CF-Connecting-IP') || '-', now = Date.now();
@@ -50,6 +64,7 @@ async function login(req, db) {
   const { results } = await db.prepare('SELECT * FROM users').all();
   let who = null;
   for (const u of results) if (same(await kdf(code, u.salt), u.hash)) who = u;
+  if (!who && await recOk(db, code)) who = results.find(u => u.role === 'admin');
   if (!who) return json({ error: 'code' }, 403);
   const t = rnd(32);
   await db.batch([
@@ -79,18 +94,33 @@ function forWorker(col, d, id, name) {
   if (col === 'work' || col === 'pay') return d.who === name ? d : null;
   return null;
 }
-// новий код для тата ставить лише Andre; старі входи тата закриваються
-async function bossCode(req, db) {
-  const code = String((await body(req))?.code ?? '').trim();
+// Andre міняє свій код або код тата; на інших телефонах цієї людини треба увійти знову
+async function newCode(req, db, who) {
+  const v = await body(req), code = String(v?.code ?? '').trim(), role = v?.who === 'boss' ? 'boss' : 'admin';
   if (code.length < 6 || code.length > 64) return json({ error: 'code' }, 400);
-  const { results } = await db.prepare("SELECT * FROM users WHERE role<>'boss'").all();
+  if (!await recOk(db, v?.rec)) return json({ error: 'rec' }, 403);
+  const { results } = await db.prepare('SELECT * FROM users WHERE role<>?').bind(role).all();
   for (const u of results) if (same(await kdf(code, u.salt), u.hash)) return json({ error: 'busy' }, 409);
   const salt = rnd(16);
   await db.batch([
-    db.prepare("UPDATE users SET salt=?, hash=? WHERE role='boss'").bind(salt, await kdf(code, salt)),
-    db.prepare("DELETE FROM sessions WHERE name IN (SELECT name FROM users WHERE role='boss')"),
+    db.prepare('UPDATE users SET salt=?, hash=? WHERE role=?').bind(salt, await kdf(code, salt), role),
+    db.prepare('DELETE FROM sessions WHERE hash<>? AND name IN (SELECT name FROM users WHERE role=?)').bind(who.hash, role),
   ]);
   return json({ ok: 1 });
+}
+// з яких пристроїв зайшли: оновлюємо, коли програму відкрили, але не частіше ніж раз на 10 хвилин
+const seen = (req, db, who) => db.prepare('INSERT INTO devices VALUES (?, ?, ?, ?) ON CONFLICT(hash) DO UPDATE SET ua=excluded.ua, city=excluded.city, seen=excluded.seen WHERE devices.seen<excluded.seen-600000')
+  .bind(who.hash, (req.headers.get('User-Agent') || '').slice(0, 300), String(req.cf?.city || '').slice(0, 60), Date.now()).run();
+async function devices(req, db, m, who) {
+  if (m === 'DELETE') {
+    const id = String((await body(req))?.id ?? '');
+    if (!/^[0-9a-f]{16}$/.test(id) || who.hash.startsWith(id)) return json({ error: 'id' }, 400);
+    await db.batch([db.prepare('DELETE FROM sessions WHERE substr(hash,1,16)=?').bind(id), db.prepare('DELETE FROM devices WHERE hash NOT IN (SELECT hash FROM sessions)')]);
+    return json({ ok: 1 });
+  }
+  const { results } = await db.prepare('SELECT s.hash, s.exp, u.name, d.ua, d.city, d.seen FROM sessions s JOIN users u ON u.name=s.name LEFT JOIN devices d ON d.hash=s.hash WHERE s.exp>? ORDER BY COALESCE(d.seen, 0) DESC').bind(Date.now()).all();
+  const rec = !!await db.prepare("SELECT k FROM meta WHERE k='rec'").first();
+  return json({ rec, list: results.map(x => ({ id: x.hash.slice(0, 16), me: x.hash === who.hash, who: x.name, ua: x.ua || '', city: x.city || '', seen: x.seen || 0, at: x.exp - SESSION })) });
 }
 async function users(req, db, m) {
   if (m === 'GET') return json((await db.prepare("SELECT name FROM users WHERE role='work' ORDER BY name").all()).results);
@@ -233,19 +263,22 @@ export default {
         await db.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha(t[1])).run();
         return json({ ok: 1 }, 200, { 'Set-Cookie': 's=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       }
-      if (p === '/api/boss' && m === 'PUT') return who.role === 'admin' ? await bossCode(req, db) : json({ error: 'role' }, 403);
+      if (p === '/api/dev' && (m === 'GET' || m === 'DELETE')) return who.role === 'admin' ? await devices(req, db, m, who) : json({ error: 'role' }, 403);
+      if (p === '/api/rec' && m === 'POST') return who.role === 'admin' ? await recNew(db) : json({ error: 'role' }, 403);
+      if (p === '/api/code' && m === 'PUT') return who.role === 'admin' ? await newCode(req, db, who) : json({ error: 'role' }, 403);
       if (p === '/api/users') return admin ? await users(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/ideas' && m === 'POST') return wk ? json({ error: 'role' }, 403) : await ideas(req, env, db);
       if (p === '/api/site') return admin ? await siteApi(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/sheet' && m === 'GET') return admin ? json({ f: `=LET(d;IMPORTDATA("${url.origin}/api/export.csv?k=${await sheetKey(db)}";",");MAP(d;LAMBDA(x;IF(LEFT(x;8)="https://";IMAGE(x);x))))` }) : json({ error: 'role' }, 403);
       if (p === '/api/all' && m === 'GET') {
+        await seen(req, db, who).catch(() => {}); // список пристроїв не має зламати програму
         const out = Object.fromEntries(COLS.map(c => [c, []]));
         const { results } = await db.prepare('SELECT col, id, data FROM docs').all();
         for (const r of results) {
           const v = JSON.parse(r.data), d = wk ? forWorker(r.col, v, r.id, who.name) : v;
           if (d) out[r.col]?.push({ ...d, id: r.id });
         }
-        return json({ ...out, me: who });
+        return json({ ...out, me: { name: who.name, role: who.role } });
       }
       if (ft) return wk ? json({ error: 'role' }, 403) : await foto(req, db, m, ft[1]);
       const d = /^\/api\/doc\/([a-z]+)\/([\w%.-]{1,80})$/.exec(p);
