@@ -553,8 +553,15 @@ function render() {
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
 function go(t) { S.tab = t; S.sub = ''; S.ed = false; S.open = S.edit = S.ta = S.wa = ''; if (t === 'proekt') { p.step = 1; p.var = false; p.oid = ''; } render(); scrollTo(0, 0); }
 function drawer(o) {
- if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
+ if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>${role() === 'admin' ? '<button data-dev="1" class="dvb">Входи й коди</button><div id="dv" hidden></div>' : ''}`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
+}
+// пристрої, з яких зайшли. Айфон моделі не каже, лише «iPhone»
+const devN = u => !u ? 'пристрій ще невідомий' : (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' + (/Android[^;)]*; ([^;)]{2,40}?)(?: Build|\))/.exec(u)?.[1] || '').replace(/^(?!$)/, ' ') : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Інший пристрій') + ', ' + (/Edg/.test(u) ? 'Edge' : /OPR/.test(u) ? 'Opera' : /SamsungBrowser/.test(u) ? 'Samsung' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'з іконки');
+const whenT = t => new Date(t).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+async function devs() {
+ const { list: l, rec } = await api('GET', '/api/dev'), el = $('dv'); if (!el) return; el.hidden = false;
+ el.innerHTML = l.map(x => `<div class="dv"><b>${esc(x.who)}: ${esc(devN(x.ua))}</b>${x.me ? '<i>цей пристрій</i>' : ''}<span>${x.seen ? `Відкривали: ${whenT(x.seen)}<br>` : ''}${x.city ? `Місто приблизно: ${esc(x.city)}<br>` : ''}Увійшли: ${whenT(x.at)}</span>${x.me ? '' : `<button data-dx="${x.id}">Вийти там</button>`}</div>`).join('') + (rec ? `<p>Не впізнаєш пристрій? Натисни «Вийти там» і зміни код.</p><form id="bf" autocomplete="off"><label class="f">Чий код змінити<select name="who"><option value="admin">Мій</option><option value="boss">Тата</option></select></label><label class="f">Новий код, від 6 знаків<input name="code" minlength="6" maxlength="64" required autocapitalize="none"></label><label class="f">Запасний код<input name="rec" minlength="16" maxlength="24" required autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"></label><button class="btn y wide">Змінити код</button></form><p>Запиши код, потім програма його не покаже. На інших телефонах цієї людини треба увійти знову.</p>` : '<div class="rc"><b>Створи запасний код</b><span>З ним ти завжди зайдеш і зміниш код. Без нього ніхто не забере в тебе доступ, навіть якщо взнає твій код.</span><button data-rc="1">Створити</button></div>');
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
 const openObj = id => { S.from = S.tab === 'obj' ? '' : S.tab === 'proekt' ? '' : S.tab; S.tab = 'obj'; S.sub = id; S.ed = false; };
@@ -569,6 +576,9 @@ document.addEventListener('click', async ev => {
  if (d.nav) { if (!$('dr').hidden) drawer(false); go(d.nav); }
  else if (e.id === 'burger') drawer(true);
  else if (d.close) drawer(false);
+ else if (d.dev) { if (!$('dv').hidden) $('dv').hidden = true; else devs().catch(x => toast(noNet(x) ? 'Потрібен інтернет' : 'Не вийшло')); }
+ else if (d.rc) { e.disabled = true; api('POST', '/api/rec').then(r => { e.parentNode.innerHTML = `<b>Твій запасний код</b><strong>${esc(r.code)}</strong><span>Запиши його на папері й сховай. Більше програма його не покаже. Нікому не пересилай.</span>`; }, x => { e.disabled = false; toast(x.s === 409 ? 'Запасний код уже створено' : 'Не вийшло. Перевір інтернет'); }); }
+ else if (d.dx) { if (sure(e, 'Точно вийти там?')) api('DELETE', '/api/dev', { id: d.dx }).then(devs).then(() => toast('Там вийшли'), () => toast('Не вийшло')); }
  else if (d.site) {
   const key = $('clk')?.value.trim(); if ($('clk') && !key) return toast('Спершу встав ключ'); e.disabled = true; toast('Беру цифри…');
   api('POST', '/api/site', { key: key || '' }).then(r => { S.site = r.site; render(); toast('Готово'); }, x => { e.disabled = false; toast({ key: 'Clarity не прийняв ключ', limit: 'На сьогодні досить, спробуй завтра', nokey: 'Спершу встав ключ' }[x.why] || 'Не вдалось, спробуй пізніше'); });
@@ -691,6 +701,7 @@ document.addEventListener('submit', async e => {
  const f = e.target; if (f.id === 'lf') return; e.preventDefault();
  if (f.classList.contains('add')) { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; i.focus(); add(f, v); }
  else if (f.id === 'wf') { const x = Object.fromEntries(new FormData(f)), h = val(x.h); if (!h) return toast('Скільки годин?'); f.reset(); document.activeElement.blur(); S.wa = ''; put('work', { id: nid(), who: f.dataset.who, place: x.place.trim(), date: x.date, h }); toast('Записано'); }
+ else if (f.id === 'bf') { try { await api('PUT', '/api/code', { rec: f.rec.value, who: f.who.value, code: f.code.value.trim() }); drawer(false); toast('Код змінено'); } catch (er) { toast(er.s === 403 ? 'Запасний код не підійшов' : er.s === 409 ? 'Такий код уже має хтось інший' : er.s === 400 ? 'Код має бути від 6 знаків' : 'Не вийшло. Перевір інтернет'); } }
  else if (f.id === 'uf') { const x = Object.fromEntries(new FormData(f)); try { await api('POST', '/api/users', x); f.reset(); S.users = await api('GET', '/api/users'); toast('Додано'); render(); } catch (er) { toast(er.s === 409 ? 'Таке імʼя або код вже є, вибери інше' : 'Не вийшло, перевір код'); } }
 });
 /* ---------- провести вліво і перетягнути ---------- */
