@@ -122,21 +122,34 @@ async function ideas(req, env, db) {
 }
 // Цифри сайту з Clarity: раз на добу сам, або кнопкою. Ключ лежить у meta і назад у браузер не віддається
 const site = async (db) => { const r = await db.prepare("SELECT data FROM docs WHERE col='stats' AND id='site'").first(); return r ? JSON.parse(r.data) : { days: [] }; };
+const srcName = s => { const t = String(s || '').toLowerCase(); return !t || t === 'null' || t === '(direct)' ? 'Напряму' : /facebook|fb/.test(t) ? 'Facebook' : /youtu/.test(t) ? 'YouTube' : /google/.test(t) ? 'Google' : /instagram|^ig/.test(t) ? 'Instagram' : /tiktok/.test(t) ? 'TikTok' : t.slice(0, 40); };
+// останні відео каналу з відкритої стрічки YouTube, без ключа
+async function videos() {
+  const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=UCY7G6u4JG1YGWyzyuY93smQ'); if (!r.ok) return null;
+  const un = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return (await r.text()).split('<entry>').slice(1).map(e => ({ t: un(/<title>([^<]*)/.exec(e)?.[1] || '').slice(0, 90), d: /<published>([\d-]{10})/.exec(e)?.[1], v: Number(/views="(\d+)"/.exec(e)?.[1]) || 0 })).filter(x => x.t);
+}
 async function clarity(db) {
   const k = await db.prepare("SELECT v FROM meta WHERE k='clarity'").first();
   if (!k) return { error: 'nokey' };
   const n = await db.prepare("INSERT INTO meta VALUES (?, '1') ON CONFLICT (k) DO UPDATE SET v=v+1 RETURNING v").bind('cl-' + new Date().toISOString().slice(0, 10)).first();
-  if (+n.v > 8) return { error: 'limit' };
-  const r = await fetch('https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=1&dimension1=Device', { headers: { Authorization: 'Bearer ' + k.v, 'Content-Type': 'application/json' } });
+  if (+n.v > 4) return { error: 'limit' };
+  const get = dim => fetch('https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=1&dimension1=' + dim, { headers: { Authorization: 'Bearer ' + k.v, 'Content-Type': 'application/json' } });
+  const r = await get('Device');
   if (!r.ok) return { error: r.status === 401 || r.status === 403 ? 'key' : r.status === 429 ? 'limit' : 'clarity' };
-  const a = await r.json(), rows = m => a.find(x => x.metricName?.replace(/\s/g, '') === m)?.information || [];
-  const t = rows('Traffic').map(x => [x.Device || '', Number(x.totalSessionCount) || 0]), sum = t.reduce((q, x) => q + x[1], 0);
+  const a = await r.json(), rows = (x, m) => x.find(y => y.metricName?.replace(/\s/g, '') === m)?.information || [], N = v => Number(v) || 0;
+  const t = rows(a, 'Traffic').map(x => [x.Device || '', N(x.totalSessionCount)]), sum = t.reduce((q, x) => q + x[1], 0);
+  // середнє по пристроях, зважене на кількість заходів
+  const avg = (m, f) => { let q = 0, w = 0; for (const x of rows(a, m)) { const n = t.find(y => y[0] === x.Device)?.[1] || 0; q += N(x[f]) * n; w += n; } return w ? Math.round(q / w) : 0; };
+  const b = await get('Source').then(x => x.ok ? x.json() : []).catch(() => []), src = {};
+  for (const x of rows(b, 'Traffic')) { const v = N(x.totalSessionCount), n = srcName(x.Source); if (v) src[n] = (src[n] || 0) + v; }
   const d = new Date(Date.now() - 2 * 36e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
   const o = await site(db);
-  o.days = [...o.days.filter(x => x.d !== d), { d, v: sum, m: t.filter(x => /mobile|phone/i.test(x[0])).reduce((q, x) => q + x[1], 0) }].sort((x, y) => x.d.localeCompare(y.d)).slice(-400);
+  o.days = [...o.days.filter(x => x.d !== d), { d, v: sum, m: t.filter(x => /mobile|phone/i.test(x[0])).reduce((q, x) => q + x[1], 0), sc: avg('ScrollDepth', 'averageScrollDepth'), src }].sort((x, y) => x.d.localeCompare(y.d)).slice(-400);
+  o.yt = await videos().catch(() => null) || o.yt;
   o.at = Date.now();
   await db.prepare('INSERT INTO docs VALUES (?1, ?2, ?3, ?4) ON CONFLICT (col, id) DO UPDATE SET data=?3, at=?4').bind('stats', 'site', JSON.stringify(o), Date.now()).run();
-  return { ok: 1, site: o };
+  return { ok: 1, site: o, seen: a.map(x => [x.metricName, x.information?.[0]]) };
 }
 async function siteApi(req, db, m) {
   if (m === 'GET') return json({ key: !!(await db.prepare("SELECT 1 FROM meta WHERE k='clarity'").first()) });
@@ -177,10 +190,12 @@ async function csv(url, db, admin) {
   // колонки в тому ж порядку, що в таблиці «база клієнтів»
   const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар, дні', 'фото', 'фото', 'пішло матеріалів', 'відгук'];
   const nm = { v: 'вогнетривка', c: 'червона', m: 'мертель', z: 'цемент', k: 'клей', u: 'кутник' }, pic = x => x ? `${url.origin}/api/foto/${x}-s${admin ? '' : '?k=' + k}` : '';
-  const sp = o => [o.siz && 'розмір ' + o.siz, ...Object.keys(nm).filter(x => o.sp?.[x]).map(x => `${nm[x]} ${o.sp[x]}`), o.mat && `матеріали ${o.mat} грн`, o.road && `дорога ${o.road} грн`].filter(Boolean).join('\n');
+  const n0 = v => parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')) || 0, rd = o => n0(o.km) ? n0(o.km) * 20 * Math.max(1, Math.ceil(n0(o.days))) : o.road;
+  const ASK = ['Врахувати іншим разом', 'Чого забракло', 'За що взяти більше', 'Дверки, топка, комин'], rev = o => [(o.rw || []).join(', '), o.rev].filter(Boolean).join('\n') || (o.rv === 2 ? 'є' : o.rv === 1 ? 'попросили' : '');
+  const sp = o => [o.siz && 'розмір ' + o.siz, ...Object.keys(nm).filter(x => o.sp?.[x]).map(x => `${nm[x]} ${o.sp[x]}`), o.mat && `матеріали ${o.mat} грн`, rd(o) && `дорога ${rd(o)} грн`].filter(Boolean).join('\n');
   // Google сам робить із «21 вересня» дату, а з 0981112233 число без нуля: лишаємо текстом
   const txt = v => /^\d[\d\s.,/:-]*$|^\d{1,2}\s+\p{L}+$/u.test(String(v ?? '')) ? v + '\u200b' : v, tel = v => String(v ?? '').replace(/^(0\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
-  const row = o => [o.n, [o.who, tel(o.tel)].filter(Boolean).join(' '), o.adr, o.price, o.st !== 'done' ? 'заплановано' : o.date ? o.date.split('-').reverse().join('.') + ' р.' : '', txt([o.days && 'днів: ' + o.days, o.note].filter(Boolean).join('\n')), pic(o.ph?.[0]), pic(o.ph?.[1]), sp(o), o.rev];
+  const row = o => [o.n, [o.who, tel(o.tel)].filter(Boolean).join(' '), o.adr, o.price, o.st !== 'done' ? 'заплановано' : o.date ? o.date.split('-').reverse().join('.') + ' р.' : '', txt([o.days && 'днів: ' + o.days, o.note, ...ASK.map((q, i) => o.qa?.[i] && `${q}: ${o.qa[i]}`)].filter(Boolean).join('\n')), pic(o.ph?.[0]), pic(o.ph?.[1]), sp(o), rev(o)];
   return new Response((admin ? '\ufeff' : '') + [head, ...rows.map(row)].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="obiekty.csv"' } });
 }
 

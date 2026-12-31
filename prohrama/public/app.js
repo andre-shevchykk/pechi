@@ -1,4 +1,5 @@
 import { SHP, TXT } from './texts.js';
+import { pic, guess, DEFS } from './pics.js';
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const PHONE = '067 801 48 80', WHO = 'Пічник Анатолій', RATE = 45, KM = 10;
 
@@ -13,8 +14,8 @@ const BASE = [
  ['Їжа', ['Їжа']],
 ].flatMap(([g, a], i) => a.map((n, j) => ({ id: `b${i}-${j}`, n, g, o: j })));
 const CATS = ['Купити', 'Реклама', 'Робота', 'Покращити', 'Відео'], CN = { Відео: 'План відео' };
-const FOTO = [['Барбекю', 'bbq', 6], ['Груби', 'grub', 7], ['Каміногрубки', 'kamgr', 5], ['Каміни вклади', 'vklad', 3], ['Печі', 'pich', 5], ['Димоходи', 'komin', 5]];
-const LIVE = [['Татів сайт', 'Скільки людей зайшло і куди вони тиснуть (Clarity)', 'https://clarity.microsoft.com/projects/view/zwyjpzcraw/dashboard'], ['YouTube', 'Перегляди і підписники', 'https://studio.youtube.com'], ['Група у Facebook', 'Нові люди, їхній вік і міста', 'https://www.facebook.com/groups/1368715827435095/insights'], ['TikTok', 'Перегляди і підписники', 'https://www.tiktok.com/tiktokstudio/analytics']];
+const FOTO = [['Груби', 'grub', 7, ['hr']], ['Каміногрубки', 'kamgr', 5, ['kg']], ['Каміни вклади', 'vklad', 3, ['vst']], ['Барбекю', 'bbq', 6, ['bbq']], ['Печі', 'pich', 5, ['pich', 'pl']], ['Димоходи', 'komin', 5, []]];
+const LIVE = { yt: 'https://studio.youtube.com', fb: 'https://www.facebook.com/groups/1368715827435095/insights', tt: 'https://www.tiktok.com/tiktokstudio/analytics', st: 'https://clarity.microsoft.com/projects/view/zwyjpzcraw/dashboard' };
 const LINKS = [['Наш сайт', 'https://sadybaanatoliya.com', 'web'], ['Група у Facebook', 'https://www.facebook.com/groups/1368715827435095/', 'fb'], ['YouTube', 'https://www.youtube.com/@СадибаАнатолія', 'yt'], ['TikTok', 'https://www.tiktok.com/@sadybaanatoliya', 'tt'], ['Курс', 'https://kurs.sadybaanatoliya.com', 'kurs']];
 const I = {
  zavtra: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l3 3 5-5"/>',
@@ -36,16 +37,17 @@ const I = {
  out: '<path d="M14 4h6v16h-6M3 12h12M11 8l4 4-4 4"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[k]}</svg>`;
-const PAGES = { zavtra: 'Завтра', proekt: 'Проєкт', instr: 'Інструменти', foto: 'Наші роботи', obj: 'Обʼєкти', spravy: 'Справи', idei: 'Ідеї', cyfry: 'Цифри', shp: 'Шпаргалка', vidp: 'Готові відповіді', prac: 'Працівник' };
+const PAGES = { zavtra: 'План', proekt: 'Проєкт', instr: 'Інструменти', foto: 'Наші роботи', obj: 'Обʼєкти', spravy: 'Справи', idei: 'Ідеї', cyfry: 'Цифри', shp: 'Шпаргалка', vidp: 'Готові відповіді', prac: 'Працівник' };
 const NAV = ['zavtra', 'proekt', 'instr', 'foto'];
 const MENU = { admin: ['obj', 'spravy', 'idei', 'cyfry', 'shp', 'vidp', 'prac'], boss: ['obj', 'shp', 'vidp'], work: ['prac', 'shp', 'vidp'] };
 
-const S = { me: null, tab: 'zavtra', sub: '', open: '', edit: '', q: '', tasks: [], tools: [...BASE], posts: [], obj: [], texts: [], cfg: [], work: [], pay: [], stats: null, users: [], built: -1, ph: [0, 1], idea: '', items: null, calc: {} };
+const S = { me: null, tab: 'zavtra', sub: '', open: '', edit: '', q: '', tasks: [], tools: [...BASE], posts: [], obj: [], texts: [], cfg: [], work: [], pay: [], ot: 'done', norev: false, ed: false, cat: 'Купити', ct: 'all', more: false, ta: '', wa: '', stats: null, users: [], built: -1, ph: [0, 1], idea: '', items: null, calc: {} };
 const role = () => S.me?.role || 'work', admin = () => role() === 'admin';
 
 /* ---------- дрібниці ---------- */
 const say = t => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
-function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 2400); }
+let undo = null;
+function toast(t, back) { const e = $('toast'); e.textContent = t; undo = back || null; if (back) e.insertAdjacentHTML('beforeend', '<button data-undo="1">Повернути</button>'); e.classList.toggle('act1', !!back); e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => { e.classList.remove('on', 'act1'); undo = null; }, back ? 6000 : 2400); }
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const dm = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '', dmy = s => s ? dm(s) + '.' + s.slice(0, 4) : '';
@@ -97,7 +99,7 @@ async function pull(first) {
  for (const c of COL) {
   const a = x[c] || [];
   if (c === 'stats') { S.stats = a.find(d => d.id === 'current') || null; S.site = a.find(d => d.id === 'site') || null; }
-  else if (c === 'tools') S.tools = [...BASE.map(b => { const d = a.find(y => y.id === b.id); return d ? { ...b, take: d.take, packed: d.packed, m: d.m } : b; }), ...a.filter(y => y.my)];
+  else if (c === 'tools') S.tools = [...BASE.map(b => { const d = a.find(y => y.id === b.id); return d ? { ...b, take: d.take, packed: d.packed, m: d.m, hid: d.hid, g: d.g || b.g, o: d.o ?? b.o } : b; }), ...a.filter(y => y.my)];
   else S[c] = a;
  }
  if (admin() && first) S.users = await api('GET', '/api/users').catch(() => []);
@@ -110,7 +112,7 @@ $('lf').onsubmit = async e => {
  if (r?.ok) { $('lg').hidden = true; $('lc').value = ''; start(); } else $('lgT').textContent = r?.status === 429 ? 'Забагато спроб. Спробуй через 15 хвилин.' : r ? 'Код не підійшов. Спробуй ще раз.' : 'Немає інтернету.';
 };
 async function start() {
- try { await pull(true); say(''); $('nav').hidden = false; go(S.tab); } catch (e) { if (e.message !== '401') { say('Немає звʼязку. Перевір інтернет.'); setTimeout(start, 8000); } return; }
+ try { await pull(true); say(''); fetch('/grubka/', { method: 'HEAD' }).then(r => { if (r.ok) { S.g3d = true; render(); } }).catch(() => {}); $('nav').hidden = false; go(S.tab); } catch (e) { if (e.message !== '401') { say('Немає звʼязку. Перевір інтернет.'); setTimeout(start, 8000); } return; }
  clearInterval(timer); timer = setInterval(() => { if (!document.hidden && S.me) pull().catch(() => {}); }, 20000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) pull().catch(() => {}); });
@@ -135,14 +137,15 @@ const D = {
 const CH = { 1: { cherv: 65, cement: 0.5, pisok: 40 }, 2: { cherv: 100, cement: 0.8, pisok: 60 }, 3: { cherv: 135, cement: 1.1, pisok: 80 } };
 // [назва, модулі, каналів комина]
 const G = { bbq: ['Барбекю', ['bbq'], 1], st: ['Стільниці', ['st'], 0], pl: ['Плита', ['pl'], 2], pich: ['Піч', ['pich', 'kapa'], 2], kop: ['Коптильня', ['kop'], 3], su: ['Сушка', ['su'], 2], hr: ['Груба', ['hr'], 1], kg: ['Каміногрубка', ['kg'], 1], vst: ['Камін-вклад', ['vst'], 0] };
-const MAIN = [['Груба', ['hr']], ['Груба + плита', ['hr', 'pl']], ['Каміногрубка', ['kg']], ['Барбекю', ['bbq', 'st']], ['Барбекю + піч + плита', ['bbq', 'pich', 'pl', 'st']], ['Камін-вклад', ['vst']], ['Піч + плита', ['pich', 'pl']], ['Плита', ['pl']], ['Тільки комин', []]];
+const MAIN = [['Груба', ['hr']], ['Груба + плита', ['hr', 'pl']], ['Каміногрубка', ['kg']], ['Камін-вклад', ['vst']], ['Барбекю', ['bbq'], 1], ['Піч + плита', ['pich', 'pl']], ['Плита', ['pl']], ['Тільки комин', []]];
+const BBQ = [['Тільки барбекю', ['bbq']], ['+ стільниця', ['bbq', 'st']], ['+ плита', ['bbq', 'pl']], ['+ піч', ['bbq', 'pich']], ['+ піч і плита', ['bbq', 'pich', 'pl', 'st']], ['+ коптильня', ['bbq', 'kop']], ['+ піч, плита, коптильня', ['bbq', 'pich', 'pl', 'kop']], ['+ сушка', ['bbq', 'su']]];
 // ЦІНИ РОБОТИ, грн: [від, до, днів від, днів до, h груба/плита | b барбекю/камін]. b записані без розшивки
 const B = RATE / 1.3, b = (lo, hi, d1, d2) => [lo * B, hi * B, d1, d2, 'b'];
 const P = { kg: b(800, 1000, 3, 4), bbq: b(600, 1000, 3, 4), 'bbq,pl': b(700, 1100, 3, 4), 'bbq,pich,pl': b(1100, 1400, 5, 6), 'bbq,kop,pich,pl': b(1200, 1500, 6, 7), 'bbq,pich,pl,su': b(1150, 1450, 5, 6), vst: b(800, 1000, 4, 4), 'pich,pl': [18000, 24000, 2, 3, 'h'], 'hr,pl': [12000, 16000, 1, 2, 'h'], hr: [10000, 15000, 1, 2, 'h'], pl: [4000, 6000, 1, 1, 'h'], pich: [14000, 18000, 2, 2, 'h'], '': [0, 0, 1, 1, 'h'] };
 // чого немає в списку вище, додаємо до найближчого: [від, до, днів]
 const ADD = { bbq: [21000, 35000, 3], pl: [3000, 5000, 1], pich: [12000, 16000, 2], kop: [3500, 4500, 1], su: [1800, 2500, 0.5], hr: [9000, 14000, 2], kg: [28000, 35000, 3], vst: [28000, 35000, 4], st: [1500, 3000, 0.5] };
 const F = ['Без розшивки (під шпаклівку, плитку)', 'Стягнути клеєм', 'Проста розшивка, +30%', 'Розшивка під прутик, +50%'];
-const p = { step: 1, sel: [], m: 5, ch: 1, f: -1, km: 20, items: [], extra: '', mode: '', txt: '', blob: null, url: '', kw: 0, km2: 0 };
+const p = { step: 1, var: false, oid: '', sel: [], m: 5, ch: 1, f: -1, km: 20, items: [], extra: '', mode: '', txt: '', blob: null, url: '', kw: 0, km2: 0 };
 const pname = () => p.sel.map(g => G[g][0]).join(' + ') || 'Комин';
 const ptitle = () => pname() + (p.m ? `, комин ${p.m} м` + (p.ch > 1 ? ` (${p.ch} канали)` : '') : '');
 const up = (v, s) => Math.ceil(v / s - 1e-9) * s, r100 = n => Math.round(n / 100) * 100;
@@ -222,15 +225,31 @@ async function preview(mode) {
  if (mode === 'k') drawOffer();
  if (mode === 'p') { p.blob = await picture(); URL.revokeObjectURL(p.url); p.url = URL.createObjectURL(p.blob); const e = $('pvi'); if (e) e.src = p.url; }
 }
+// проєкт живе в обʼєкті: що вибрали, комин, дорога, матеріали
+let pjT = 0;
+const pjOf = () => ({ sel: p.sel, m: p.m, ch: p.ch, f: p.f, km: p.km, it: p.items.map(i => [i.k, i.v, i.on ? 1 : 0]), ex: p.extra });
+function savePj() {
+ const o = p.oid && O(p.oid); if (!o || p.step < 2) return; const pj = pjOf(); if (JSON.stringify(pj) === JSON.stringify(o.pj)) return;
+ const n = { ...o, pj, n: o.n || pname() }; S.obj[S.obj.indexOf(o)] = n; clearTimeout(pjT); pjT = setTimeout(() => save('obj', n.id, strip(O(n.id) || n)), 500);
+}
+function openPj(o) {
+ S.tab = 'proekt'; S.sub = ''; p.oid = o.id; p.var = false; p.mode = '';
+ if (!o.pj) { p.step = 1; return; }
+ Object.assign(p, { sel: [...o.pj.sel], m: o.pj.m, ch: o.pj.ch, f: o.pj.f, km: o.pj.km, step: 2 }); calc();
+ p.items = p.items.map(i => { const q = o.pj.it?.find(x => x[0] === i.k); return q ? { ...i, v: q[1], on: !!q[2] } : i; }); p.extra = o.pj.ex ?? p.extra;
+}
+const pjSum = pj => { const keep = { ...p }; Object.assign(p, { sel: pj.sel, m: pj.m, ch: pj.ch, f: pj.f, km: pj.km }); const w = work(); Object.assign(p, keep); return w; };
 const inp = (l, attr, v, more = '') => `<label class="f">${l}<input ${attr} value="${esc(v)}" ${more}></label>`;
 function vProekt() {
- if (p.step === 1) return `<p class="hint">Що хочуть люди? Вибери, і зразу буде ціна й список матеріалів.</p>${MAIN.map((o, i) => `<button class="obj" data-main="${i}">${o[0]}</button>`).join('')}`;
+ const po = p.oid && O(p.oid);
+ if (p.step === 1) return `${po ? `<p class="hint">Проєкт для: <b>${esc(oname(po))}</b></p>` : ''}<div class="tiles">${(p.var ? BBQ : MAIN).map((o, i) => `<button data-${p.var ? 'bq' : 'main'}="${i}">${pic(o[1])}${o[0]}</button>`).join('')}</div>`;
  if (p.step === 3) {
   if (p.mode === 't') return `<p class="hint">Перевір і за потреби зміни. Потім натисни «Відправити».</p><div id="pv"><textarea id="pvt" aria-label="Текст">${esc(p.txt)}</textarea></div>`;
   return `<p class="hint">Ось що отримають люди.</p>${p.mode === 'k' ? `<div class="two">${inp('Робота, грн', 'data-kf="kw" inputmode="numeric"', p.kw)}${inp('Матеріали, грн', 'data-kf="kmt" inputmode="numeric"', p.kmt)}${inp('Дорога, грн', 'data-kf="krd" inputmode="numeric"', p.krd)}</div>` : ''}<div id="pv"><img id="pvi" alt="Картинка для відправки"${p.url && p.blob ? ` src="${p.url}"` : ''}></div>`;
  }
  const w = work();
- return `<div class="sum" id="sum">${sumBox()}</div>
+ return `<div class="hero">${pic(p.sel)}</div><div class="act">${po ? `<button class="btn" data-oo="${esc(po.id)}">‹ ${esc(cut(oname(po)))}</button><button class="btn" data-ptype="1">Змінити тип</button>` : role() === 'work' ? '' : '<button class="btn" data-pnew="1">Зберегти як запланований</button>'}${S.g3d && p.sel.includes('hr') ? '<a class="btn" href="/grubka/" target="_blank" rel="noopener">Грубка 3D</a>' : ''}</div>
+ <div class="sum" id="sum">${sumBox()}</div>
  <details class="box" data-k="p-f"><summary>Розшивка: ${F[w.f].split(/[(,]/)[0].trim().toLowerCase()}</summary><div class="grid g1">${pick(F.map((t, i) => [i, t]), 'pf', w.f)}</div></details>
  <details class="box" data-k="p-km"><summary>Дорога: ${p.km ? p.km + ' км в один бік' : 'без дороги'}</summary><div class="grid">${pick([0, 10, 20, 30, 40, 60, 80, 100].map(k => [k, k]), 'pkm', p.km)}</div></details>
  <details class="box" data-k="p-g"><summary>Додати або прибрати частину</summary><div class="chips">${Object.keys(G).map(g => `<button class="chip" data-pg="${g}" aria-pressed="${p.sel.includes(g)}">${G[g][0]}</button>`).join('')}</div></details>
@@ -246,23 +265,31 @@ const map = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIC
 const ck = (k, id, on, l) => `<button class="ck" role="checkbox" aria-checked="${!!on}" aria-label="${esc(l)}" data-${k}="${esc(id)}"><i></i></button>`;
 const addF = (k, ph, x = '') => `<form class="add" data-f="${k}" ${x}><input placeholder="${ph}" aria-label="${ph}" enterkeyhint="done"><button aria-label="Додати">+</button></form>`;
 const oname = o => o.n || o.who || o.adr || 'Обʼєкт';
-const goCard = o => `<div class="card"><b>${esc(oname(o))}</b><span>${esc([o.who !== oname(o) && o.who, o.adr !== oname(o) && o.adr].filter(Boolean).join(', '))}</span><div class="btns">${o.tel ? `<a class="btn y" href="${esc(tel(o.tel))}">Подзвонити</a>` : ''}${o.adr ? `<a class="btn" href="${esc(map(o.adr))}" target="_blank" rel="noopener">Карта</a>` : ''}${role() === 'work' ? '' : `<button class="btn" data-oo="${esc(o.id)}">Відкрити</button><button class="btn" data-ot="${esc(o.id)}">Прибрати</button>`}</div></div>`;
+// провів вліво, і зʼявляється «Видалити»; далі половини екрана видаляє зразу
+const swr = (attr, id, body, more = '') => `<div class="sw" ${more}><button class="swx" data-${attr}="${esc(id)}" tabindex="-1">Видалити</button><div class="swc">${body}</div></div>`;
+const cut = s => { const t = String(s || '').replace(/\([^)]*\)?/g, '').replace(/\s+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const opic = o => { const g = o.pj ? o.pj.sel : guess(o.n); return g ? pic(g) : `<i>${svg('proekt')}</i>`; };
+const sub1 = o => [o.who, o.adr].filter(x => x && x !== oname(o)).join(', ');
+const plrow = o => `<button class="pl" data-oo="${esc(o.id)}"><span class="pp">${(o.ph || [])[0] ? `<img src="${esc(fsrc(o.ph[0], 1))}" alt="" loading="lazy">` : opic(o)}</span><span class="pt"><b>${esc(cut(oname(o)))}</b>${sub1(o) ? `<span>${esc(sub1(o))}</span>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</span></button>`;
+const plans = () => S.obj.filter(o => o.st !== 'done').sort(by);
+function sugg(v) {
+ const w = v.split(/[,;]/).pop().trim().toLowerCase(); if (w.length < 2) return '';
+ return S.tools.filter(t => !t.take && !t.hid && !t.once && t.n.toLowerCase().includes(w)).slice(0, 4).map(t => `<button type="button" class="chip" data-sg="${esc(t.id)}">${esc(t.n)}</button>`).join('');
+}
 function vZavtra() {
- const go = S.obj.filter(o => o.tom), tk = S.tools.filter(t => t.take), left = tk.filter(t => !t.packed).length, z = S.tasks.filter(t => t.tom && !t.done);
- return `<h2>Куди їдемо</h2>${go.map(goCard).join('') || '<div class="empty">Ще не записано.</div>'}${role() === 'work' ? '' : addF('go', 'Дописати, куди їдемо')}
- <h2>Взяти з собою</h2>${tk.length ? `<p class="sub">${left ? `Лишилось покласти в машину: ${left} з ${tk.length}` : 'Усе в машині, можна їхати.'}</p>` : ''}
- ${addF('take', 'Дописати, що взяти')}
- ${tk.map(t => `<div class="it${t.packed ? ' done' : ''}">${ck('tp', t.id, t.packed, t.n)}<button class="nm2" data-to="${esc(t.id)}" aria-expanded="${S.open === t.id}">${esc(t.n)}${t.m ? `<span class="cm">${esc(t.m)}</span>` : ''}</button><span></span>${S.open === t.id ? `<div class="act"><input class="eT" value="${esc(t.m || '')}" placeholder="Коментар: скільки, які" aria-label="Коментар"><button class="btn y" data-tm="${esc(t.id)}">Зберегти</button><button class="btn" data-tx="${esc(t.id)}">Прибрати</button></div>` : ''}</div>`).join('')}
- <div class="act" style="padding-top:14px"><button class="btn y" data-nav="instr">Вибрати інструменти</button>${tk.length ? '<button class="btn" data-clr="1">Приїхали, очистити</button>' : ''}</div>
- ${z.length ? `<h2>Не забути зробити</h2>${z.map(task).join('')}` : ''}`;
+ const tk = S.tools.filter(t => t.take), left = tk.filter(t => !t.packed).length, a = plans(), wk = role() === 'work';
+ return `${wk ? '' : `<h2 class="hh">Заплановані <button class="btn" data-on="1">+ Новий</button></h2>${(S.more ? a : a.slice(0, 5)).map(plrow).join('') || '<div class="empty">Поки нічого не заплановано.</div>'}${a.length > 5 ? `<button class="lnk" data-more="1">${S.more ? 'Згорнути' : `Показати всі ${a.length}`}</button>` : ''}`}
+ <h2>Взяти з собою</h2>${addF('take', 'Шуруповерт, міксер…')}<div class="chips" id="sg"></div>
+ ${tk.map(t => swr('tx', t.id, `<div class="it${t.packed ? ' done' : ''}">${ck('tp', t.id, t.packed, t.n)}<button class="nm2" data-to="${esc(t.id)}" aria-expanded="${S.open === t.id}">${esc(t.n)}${t.m ? `<span class="cm">${esc(t.m)}</span>` : ''}</button><span></span>${S.open === t.id ? `<div class="act"><input class="eT" value="${esc(t.m || '')}" placeholder="Скільки, які" aria-label="Коментар"><button class="btn y" data-tm="${esc(t.id)}">Зберегти</button></div>` : ''}</div>`)).join('')}
+ <div class="lks">${tk.length ? `<span>${left ? `Лишилось: ${left} з ${tk.length}` : 'Усе в машині'}</span><button class="lnk" data-clr="1">Очистити</button>` : ''}<button class="lnk" data-nav="instr">Весь список</button></div>`;
 }
 function vInstr() {
- const T = S.tools.filter(t => !t.once);
- return `<p class="hint">Постав галочку, що треба взяти. Воно зʼявиться у «Завтра».</p><button class="btn" data-all="1">Позначити все</button>${[...new Set(T.map(t => t.g))].map(g => `<h2>${esc(g)}</h2>` + T.filter(t => t.g === g).map(t => `<div class="it">${ck('tk', t.id, t.take, t.n)}<button class="nm2" data-tk="${esc(t.id)}">${esc(t.n)}</button>${t.my ? `<button class="btn" data-rt="${esc(t.id)}" aria-label="Видалити ${esc(t.n)}">✕</button>` : '<span></span>'}</div>`).join('')).join('')}<h2>Дописати свій інструмент</h2>${addF('tool', 'Назва інструмента')}`;
+ const T = S.tools.filter(t => !t.once && !t.hid).sort(by), hid = S.tools.filter(t => t.hid).length, gs = [...new Set(['Дописане', ...BASE.map(t => t.g), ...T.map(t => t.g)])].filter(g => g !== 'Дописане' || T.some(t => t.g === g));
+ return `${addF('tool', 'Дописати інструмент')}<p class="hint" style="margin-top:10px">Галочка: взяти з собою. Вліво: видалити. За ≡ тягни, щоб перенести.</p>${gs.map(g => `<h2 class="hh">${esc(g)} <button class="btn" data-ta="${esc(g)}" aria-label="Дописати в ${esc(g)}">+</button></h2>${S.ta === g ? addF('tool', 'Назва', `data-g="${esc(g)}"`) : ''}<div class="tg" data-g="${esc(g)}">${T.filter(t => t.g === g).map(t => swr('rt', t.id, `<div class="it">${ck('tk', t.id, t.take, t.n)}<button class="nm2" data-tk="${esc(t.id)}">${esc(t.n)}</button><span class="hd" data-drag="1" aria-hidden="true">≡</span></div>`, `data-tid="${esc(t.id)}"`)).join('')}</div>`).join('')}<div class="lks"><button class="lnk" data-all="1">Позначити все</button>${hid ? `<button class="lnk" data-unh="1">Повернути видалені: ${hid}</button>` : ''}</div>`;
 }
 function vFoto() {
- if (S.sub === '') return `<div class="tiles">${FOTO.map((f, i) => `<button data-fo="${i}"><img src="/foto/m-${f[1]}-1.jpg" alt="" width="360" height="270">${f[0]}</button>`).join('')}</div>`;
- const f = FOTO[S.sub]; return `<p class="hint">Натисни на фото, щоб збільшити або переслати.</p><div class="ph">${Array.from({ length: f[2] }, (_, k) => `<button data-ph="${k + 1}" aria-label="${f[0]}, фото ${k + 1}"><img src="/foto/m-${f[1]}-${k + 1}.jpg" alt="" loading="lazy" decoding="async" width="360" height="360"></button>`).join('')}</div>`;
+ if (S.sub === '') return `<div class="tiles">${FOTO.map((f, i) => `<button data-fo="${i}">${pic(f[3])}${f[0]}</button>`).join('')}</div>`;
+ const f = FOTO[S.sub]; return `<div class="ph">${Array.from({ length: f[2] }, (_, k) => `<button data-ph="${k + 1}" aria-label="${f[0]}, фото ${k + 1}"><img src="/foto/m-${f[1]}-${k + 1}.jpg" alt="" loading="lazy" decoding="async" width="360" height="360"></button>`).join('')}</div>`;
 }
 const psrc = () => S.vl[S.vk];
 function viewL(list, title, k) { const m = list.length; k = (k + m) % m; S.vl = list; S.vt = title; S.vk = k; $('vi').src = psrc(); $('vi').alt = `${title}, фото ${k + 1}`; $('vt').textContent = `${title}, ${k + 1} з ${m}`; $('vl').hidden = $('vr').hidden = m < 2; if ($('vw').hidden) { $('vw').hidden = false; document.documentElement.style.overflow = 'hidden'; $('vx').focus(); } }
@@ -274,15 +301,18 @@ $('vi').addEventListener('touchstart', e => { tx = e.touches.length === 1 ? e.to
 $('vi').addEventListener('touchend', e => { if (!tx) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); });
 
 /* ---------- обʼєкти ---------- */
-const profit = o => { const s = money(o.price), d = val(o.days); return s && d ? (s - val(o.mat) - val(o.road)) / d : 0; };
-const SENT = [['f', 'gotove', 'Фото роботи'], ['p', 'pamyat', 'Памʼятку'], ['v', 'vidguk', 'Прохання про відгук']];
-const unsent = () => S.obj.filter(o => o.st === 'done' && o.ask && SENT.some(s => !o.sent?.[s[0]]));
+const roadOf = o => val(o.km) ? val(o.km) * 2 * KM * Math.max(1, Math.ceil(val(o.days))) : val(o.road);
+const profit = o => { const s = money(o.price), d = val(o.days); return s && d ? (s - val(o.mat) - roadOf(o)) / d : 0; };
+// відгук: 0 немає, 1 попросили, 2 є
+const rvOf = o => o.rv ?? (o.rev ? 2 : o.sent?.v ? 1 : 0), RV = ['Немає', 'Попросили', 'Є'], RW = ['Facebook', 'list.in.ua', 'Google', 'YouTube', 'Viber', 'Усно'];
+const SENT = [['f', 'gotove', 'Фото роботи'], ['p', 'pamyat', 'Памʼятку']];
+const unsent = () => S.obj.filter(o => o.st === 'done' && o.ask && (SENT.some(s => !o.sent?.[s[0]]) || !rvOf(o)));
 // питання, на які Andre найчастіше відповідає в коментарях
 const USED = [['v', 'Вогнетривка, шт', 'вогн.'], ['c', 'Червона, шт', 'черв.'], ['m', 'Мертель, мішків', 'мертель'], ['z', 'Цемент, мішків', 'цемент'], ['k', 'Клей, мішків', 'клей'], ['u', 'Кутник, м', 'кутник']];
-const ASK = ['Що врахувати іншим разом', 'Чого забракло', 'За що треба було взяти більше', 'Які дверки, топка, комин'];
+const ASK = ['Врахувати іншим разом', 'Чого забракло', 'За що взяти більше', 'Дверки, топка, комин'];
 const used = o => [o.siz && 'розмір ' + o.siz, ...USED.filter(u => o.sp?.[u[0]]).map(u => `${u[2]} ${o.sp[u[0]]}`)].filter(Boolean).join(', ');
 const fsrc = (x, small) => `/api/foto/${x}${small ? '-s' : ''}`;
-const ocard = o => { const g = profit(o), f = (o.ph || [])[0]; return `<button class="card oc" data-oo="${esc(o.id)}">${f ? `<img src="${esc(fsrc(f, 1))}" alt="" loading="lazy" decoding="async" width="120" height="160">` : `<i class="nof">${svg('foto')}</i>`}<div><b>${esc(oname(o))}</b>${o.who || o.tel ? `<span class="wh">${esc([o.who, o.tel].filter(Boolean).join(', '))}</span>` : ''}${o.adr ? `<span>${esc(o.adr)}</span>` : ''}${o.price ? `<span class="pr1">${esc(o.price)}</span>` : ''}<span>${esc([dmy(o.date), o.days && `${o.days} ${days(+o.days || 5)}`, g ? `за день ${n1(g / RATE)} $` : ''].filter(Boolean).join(' · '))}</span>${used(o) || o.note ? `<span class="nt">${esc([used(o), o.note].filter(Boolean).join('\n'))}</span>` : ''}${o.rev ? '<span class="wh">★ Є відгук</span>' : ''}</div></button>`; };
+const drow = o => { const v = rvOf(o); return `<button class="pl" data-oo="${esc(o.id)}"><span class="pp">${(o.ph || [])[0] ? `<img src="${esc(fsrc(o.ph[0], 1))}" alt="" loading="lazy" decoding="async">` : opic(o)}</span><span class="pt"><b>${esc(cut(oname(o)))}</b>${o.adr || o.who ? `<span>${esc(o.adr || o.who)}</span>` : ''}${o.price ? `<strong>${esc(cut(o.price))}</strong>` : ''}</span><span class="rv r${v}">${v === 2 ? '★' : '☆'}<small>${v === 2 ? esc((o.rw || [])[0] || 'є відгук') : v ? 'попросили' : 'відгук?'}</small></span></button>`; };
 const shrink = (im, max, q) => new Promise((ok, no) => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : no(new Error('jpg')), 'image/jpeg', q); });
 const sendF = async (id, b) => { const r = await fetch('/api/foto/' + id, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: b }); if (!r.ok) throw new Error(r.status); };
 async function addFoto(oid, files) {
@@ -300,27 +330,44 @@ async function addFoto(oid, files) {
  }
  busy--; toast(n === files.length ? 'Фото додано' : `Додано ${n} з ${files.length}. Решту спробуй ще раз.`);
 }
+const seg = (a, k, cur) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-${k}="${esc(v)}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 function vObj() {
- const o = S.sub && S.obj.find(x => x.id === S.sub);
- if (o) return vOne(o);
- return `<button class="btn y wide" data-on="1">+ Новий обʼєкт</button><input class="srch" id="q" placeholder="Знайти: імʼя, село, що робили" aria-label="Знайти" value="${esc(S.q)}"><div id="ol">${olist()}</div>${admin() ? '<details class="box" data-k="o-sh"><summary>Таблиця</summary><p class="hint">Уся база одним файлом для Excel або Google таблиць.</p><a class="btn y wide" href="/api/export.csv" download="obiekty.csv">Завантажити таблицю</a><p class="hint">Або формула для Google таблиці: встав у A1 порожнього листа, і все, що впишеш тут, саме зʼявлятиметься там разом із фото, приблизно раз на годину. У формулі ключ до бази, показуй лише своїм.</p><button class="btn" data-sheet="1">Скопіювати формулу</button></details>' : ''}`;
+ const o = S.sub && O(S.sub);
+ if (o) return S.ed ? vEdit(o) : vOne(o);
+ const pl = plans().length;
+ return `${seg([['done', `Зроблені ${S.obj.length - pl}`], ['plan', `Заплановані ${pl}`]], 'otab', S.ot)}<div class="find"><input class="srch" id="q" placeholder="Знайти: імʼя, село" aria-label="Знайти" value="${esc(S.q)}"><button class="btn y" data-on="1" aria-label="Новий обʼєкт">+</button></div><div id="ol">${olist()}</div>${admin() ? '<details class="box" data-k="o-sh" style="margin-top:24px"><summary>Таблиця</summary><a class="btn y wide" href="/api/export.csv" download="obiekty.csv">Завантажити таблицю</a><p class="hint">Формула для Google таблиці вже стоїть. Якщо зітреться, скопіюй і встав у клітинку A1 листа «з програми». У ній ключ до бази, показуй лише своїм.</p><button class="btn" data-sheet="1">Скопіювати формулу</button></details>' : ''}`;
 }
+const MON = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 function olist() {
- const q = S.q.trim().toLowerCase(), a = S.obj.filter(o => !q || [o.n, o.who, o.tel, o.adr, o.note, o.rev, o.price].join(' ').toLowerCase().includes(q));
- const pl = a.filter(o => o.st !== 'done').sort(by), dn = a.filter(o => o.st === 'done').sort((x, y) => (y.date || '').localeCompare(x.date || ''));
- return `<h2>Заплановані: ${pl.length}</h2>${pl.map(ocard).join('')}<h2>Зроблені: ${dn.length}</h2>${dn.map(ocard).join('')}`;
+ const q = S.q.trim().toLowerCase(), a = S.obj.filter(o => !q || [o.n, o.who, o.tel, o.adr, o.note, o.rev, o.price, ...Object.values(o.qa || {})].join(' ').toLowerCase().includes(q));
+ if (S.ot === 'plan') return a.filter(o => o.st !== 'done').sort(by).map(plrow).join('') || '<div class="empty">Нічого немає.</div>';
+ const dn = a.filter(o => o.st === 'done').sort((x, y) => (y.date || '').localeCompare(x.date || '')), no = dn.filter(o => rvOf(o) < 2); let m = null;
+ return `<button class="chip" data-norev="1" aria-pressed="${S.norev}">Без відгуку: ${no.length}</button>${(S.norev ? no : dn).map(o => { const k = (o.date || '').slice(0, 7), h = k !== m ? `<h3 class="mon">${k ? `${MON[+k.slice(5) - 1]} ${k.slice(0, 4)}` : 'Без дати'}</h3>` : ''; m = k; return h + drow(o); }).join('') || '<div class="empty">Нічого немає.</div>'}`;
 }
+const fact = (n, v) => v ? `<div><small>${n}</small><b>${esc(v)}</b></div>` : '';
 function vOne(o) {
- const g = profit(o), s = money(o.price), id = esc(o.id), f = (l, k, more = '') => inp(l, `data-of="${k}"`, o[k] ?? '', more);
- return `<div class="card${g && g / RATE < 200 ? ' hot' : ''}"><b>${esc(oname(o))}</b><span id="og">${gain(o)}</span><div class="btns">${o.tel ? `<a class="btn y" href="${esc(tel(o.tel))}">Подзвонити</a>` : ''}${o.adr ? `<a class="btn" href="${esc(map(o.adr))}" target="_blank" rel="noopener">Карта</a>` : ''}<button class="btn" data-ot="${id}">${o.tom ? 'Не їдемо завтра' : 'Їдемо завтра'}</button></div></div>
- ${o.st === 'done' ? !o.ask ? '' : `<h2>Скинути господарю</h2>${SENT.map(([k, t, n]) => `<div class="it">${ck('os', k, o.sent?.[k], n)}<span class="nm2" style="display:grid;align-items:center">${n}</span><button class="btn y" data-sn="${t}" data-k2="${k}">${k === 'f' ? 'Текст до фото' : 'Переслати'}</button></div>`).join('')}` : `<button class="btn y wide" data-od="${id}">Обʼєкт готовий</button>`}
- <h2>Фото</h2><div class="ph">${(o.ph || []).map((x, i) => `<div><button data-ov="${i}" aria-label="Фото ${i + 1}"><img src="${esc(fsrc(x, 1))}" alt="" width="360" height="360"></button><button class="x" data-oxf="${esc(x)}" aria-label="Прибрати фото ${i + 1}">✕</button></div>`).join('')}<label class="addf">${svg('foto')}Додати фото<input type="file" accept="image/*" multiple data-af="${id}"></label></div>
- <h2>Дані</h2>${f('Що робимо', 'n')}<div class="two">${f('Імʼя', 'who')}${f('Телефон', 'tel', 'type="tel"')}</div>${f('Адреса', 'adr')}${f('Ціна (1000$ або 21000)', 'price')}<div class="two">${f('Дата', 'date', 'type="date"')}${f('Скільки днів', 'days', 'inputmode="decimal"')}${f('Дорога, грн', 'road', 'inputmode="numeric"')}${f('Матеріали, грн', 'mat', 'inputmode="numeric"')}</div>
- <h2>Скільки пішло</h2><div class="two">${USED.map(([k, n]) => inp(n, `data-osp="${k}"`, o.sp?.[k] ?? '', 'inputmode="decimal"')).join('')}</div>${f('Розмір, см', 'siz', 'placeholder="115 × 52 × 210"')}
- <h2>Коментар</h2><p class="hint">Натисни питання і допиши відповідь.</p><div class="chs asks">${ASK.map((q, i) => `<button data-oq="${i}">${q}?</button>`).join('')}</div><label class="f"><textarea data-of="note" aria-label="Коментар">${esc(o.note ?? '')}</textarea></label><label class="f">Відгук господаря<textarea data-of="rev">${esc(o.rev ?? '')}</textarea></label><p class="hint">Зберігається само.</p>
- <div class="act">${o.st === 'done' ? `<button class="btn" data-od="${id}">Повернути в заплановані</button>` : ''}<button class="btn" data-ox="${id}">Видалити</button></div>`;
+ const g = profit(o), id = esc(o.id), dn = o.st === 'done', ph = o.ph || [], v = rvOf(o), w = !dn && o.pj ? pjSum(o.pj) : null, us = [o.siz && ['Розмір', o.siz + ' см'], ...USED.map(([k, n]) => o.sp?.[k] && [n.split(',')[0], o.sp[k] + (n.split(',')[1] || '')])].filter(Boolean);
+ return `<div class="ohd"><h2>${esc(cut(oname(o)))}</h2>${sub1(o) ? `<p>${esc(sub1(o))}</p>` : ''}</div>
+ <div class="act">${o.tel ? `<a class="btn y" href="${esc(tel(o.tel))}">Подзвонити</a>` : ''}${o.adr ? `<a class="btn" href="${esc(map(o.adr))}" target="_blank" rel="noopener">Карта</a>` : ''}<button class="btn" data-ed1="1">Змінити</button></div>
+ ${dn || ph.length ? '' : `<button class="pjc" data-pj="${id}">${o.pj ? pic(o.pj.sel) : opic(o)}<span><b>${o.pj ? 'Відкрити проєкт' : 'Скласти проєкт'}</b>${w ? `<span>Робота ${rng(w.lo, w.hi)} грн, ${w.d} ${days(w.dn)}</span>` : '<span>Ціна і список матеріалів</span>'}</span></button>`}
+ <div class="ph">${ph.map((x, i) => `<button data-ov="${i}" aria-label="Фото ${i + 1}"><img src="${esc(fsrc(x, 1))}" alt="" width="360" height="360"></button>`).join('')}<label class="addf${ph.length ? '' : ' low'}">${svg('foto')}Додати фото<input type="file" accept="image/*" multiple data-af="${id}"></label></div>
+ ${!dn && ph.length ? `<button class="pjc" data-pj="${id}">${o.pj ? pic(o.pj.sel) : opic(o)}<span><b>${o.pj ? 'Відкрити проєкт' : 'Скласти проєкт'}</b></span></button>` : ''}
+ <div class="facts">${fact('Ціна', o.price)}${fact('Дата', dmy(o.date))}${fact('Днів', o.days)}${fact('За день', g ? `${n1(g / RATE)} $` : '')}${fact('Дорога', roadOf(o) ? n1(roadOf(o)) + ' грн' : '')}${fact('Матеріали', val(o.mat) ? n1(val(o.mat)) + ' грн' : '')}</div>
+ ${us.length ? `<h2>Скільки пішло</h2><div class="facts">${us.map(([n, x]) => fact(n, x)).join('')}</div>` : ''}
+ <h2>Коментар</h2>${o.note ? `<p class="txt">${esc(o.note)}</p>` : ''}${addF('note', 'Дописати коментар')}
+ ${dn ? `<div class="qa">${ASK.map((q, i) => `<label><span>${q}</span><textarea rows="1" data-qa="${i}" placeholder="…">${esc(o.qa?.[i] || '')}</textarea></label>`).join('')}</div>
+ <h2>Відгук</h2>${seg(RV.map((t, i) => [i, t]), 'rv', v)}${v < 1 ? '<button class="btn y wide" data-sn="vidguk" data-k2="v">Попросити відгук</button>' : ''}${v === 2 ? `<div class="chips">${RW.map(x => `<button class="chip" data-rw="${x}" aria-pressed="${(o.rw || []).includes(x)}">${x}</button>`).join('')}</div><textarea data-of="rev" placeholder="Що написали" aria-label="Текст відгуку" style="min-height:80px;margin-top:10px">${esc(o.rev ?? '')}</textarea>` : ''}
+ ${o.ask ? `<h2>Скинути господарю</h2>${SENT.map(([k, t, n]) => `<div class="it">${ck('os', k, o.sent?.[k], n)}<span class="nm2" style="display:grid;align-items:center">${n}</span><button class="btn" data-sn="${t}" data-k2="${k}">${k === 'f' ? 'Текст' : 'Переслати'}</button></div>`).join('')}` : ''}` : `<button class="btn y wide" data-od="${id}" style="margin-top:22px">Обʼєкт готовий</button>`}`;
 }
-const gain = o => { const g = profit(o), s = money(o.price); return !s ? 'Впиши ціну і дні, і побачиш, скільки вийшло за день.' : `≈ ${n1(s)} грн` + (g ? `. За день після матеріалів і дороги: ${n1(g)} грн, це ${n1(g / RATE)} $. Ціль 250 $.` : '. Впиши дні, щоб побачити заробіток за день.'); };
+const roadT = o => val(o.km) ? `Дорога туди й назад: ${Math.max(1, Math.ceil(val(o.days)))} ${days(Math.max(1, Math.ceil(val(o.days))))} × ${num(val(o.km) * 2)} км = ${n1(roadOf(o))} грн` : 'Впиши кілометри в один бік, дорогу порахую сам.';
+function vEdit(o) {
+ const id = esc(o.id), f = (l, k, more = '') => inp(l, `data-of="${k}"`, o[k] ?? '', more);
+ return `${f('Що робимо', 'n', 'placeholder="Груба + плита"')}<div class="two">${f('Імʼя', 'who')}${f('Телефон', 'tel', 'type="tel"')}</div>${f('Адреса', 'adr')}${f('Ціна (1000$ або 21000)', 'price')}<div class="two">${f('Дата', 'date', 'type="date"')}${f('Скільки днів', 'days', 'inputmode="decimal"')}${f('Кілометрів в один бік', 'km', 'inputmode="decimal"')}${f('Наші матеріали, грн', 'mat', 'inputmode="numeric" placeholder="якщо купили ми"')}</div><p class="hint" id="rd">${roadT(o)}</p>
+ <label class="f">Коментар<textarea data-of="note">${esc(o.note ?? '')}</textarea></label>
+ <details class="box" data-k="o-sp"><summary>Скільки пішло</summary><div class="two">${USED.map(([k, n]) => inp(n, `data-osp="${k}"`, o.sp?.[k] ?? '', 'inputmode="decimal"')).join('')}</div>${f('Розмір, см', 'siz', 'placeholder="115 × 52 × 210"')}</details>
+ ${(o.ph || []).length ? `<details class="box" data-k="o-ph"><summary>Прибрати фото</summary><div class="ph">${o.ph.map((x, i) => `<div><img src="${esc(fsrc(x, 1))}" alt="" width="360" height="360"><button class="x" data-oxf="${esc(x)}" aria-label="Прибрати фото ${i + 1}">✕</button></div>`).join('')}</div></details>` : ''}
+ <button class="btn y wide" data-ed0="1">Готово</button><div class="lks">${o.st === 'done' ? `<button class="lnk" data-od="${id}">Повернути в заплановані</button>` : ''}<button class="lnk" data-ox="${id}">Видалити обʼєкт</button></div>`;
+}
 
 /* ---------- справи, ідеї ---------- */
 const slots = [];
@@ -332,22 +379,24 @@ function stove(n, anim) {
 }
 function task(t) {
  const o = S.open === t.id, e = S.edit === t.id, id = esc(t.id);
- return `<div class="it${t.done ? ' done' : ''}">${ck('d', t.id, t.done, t.t)}<button class="nm2" data-o="${id}" aria-expanded="${o}">${esc(t.t)}</button><span class="tag${t.tom && !t.done ? ' z' : ''}">${t.done ? dm(t.at) : t.tom ? 'завтра' : ''}</span>${o ? `<div class="act">${e ? `<input class="eT" value="${esc(t.t)}" aria-label="Текст"><button class="btn y" data-sv="${id}">Зберегти</button>` : `${t.done ? '' : `<button class="btn y" data-tt="${id}">${t.tom ? 'Не завтра' : 'На завтра'}</button>`}<button class="btn" data-ed="${id}">Змінити</button><button class="btn" data-rm="${id}">Видалити</button>`}</div>` : ''}</div>`;
+ return swr('rm2', t.id, `<div class="it${t.done ? ' done' : ''}">${ck('d', t.id, t.done, t.t)}<button class="nm2${o ? '' : ' clip'}" data-o="${id}" aria-expanded="${o}">${esc(t.t)}</button><span class="tag">${t.done ? dm(t.at) : t.tom ? '★' : ''}</span>${o ? `<div class="act">${e ? `<input class="eT" value="${esc(t.t)}" aria-label="Текст"><button class="btn y" data-sv="${id}">Зберегти</button>` : `${t.done ? '' : `<button class="btn" data-tt="${id}">${t.tom ? 'Не важливе' : '★ Важливе'}</button>`}<button class="btn" data-ed="${id}">Змінити</button>`}</div>` : ''}</div>`);
 }
 const due = q => (q.last ? ago(q.last) : 99) >= q.every;
 function vSpravy() {
  const dn = S.tasks.filter(t => t.done).sort((a, c) => (c.at || '').localeCompare(a.at || '')), op = S.tasks.filter(t => !t.done).sort(by), N = slots.length, c0 = dn.length + S.obj.filter(o => o.st === 'done' && o.ask).length;
  const L = Math.floor(c0 / N), n = c0 && c0 % N === 0 ? N : c0 % N, anim = S.built >= 0 && c0 > S.built; S.built = c0;
- return `<div class="stv"><p><b>${n === N ? `Груба ${L} готова` : `${n} з ${N} цеглин`}</b>${n === N ? 'Наступна справа почне нову.' : 'Зробив справу, поклав цеглину.'}</p>${stove(n, anim)}</div>
- ${unsent().length ? `<h2>Скинути господарю</h2>${unsent().map(o => `<button class="card hot" data-oo="${esc(o.id)}"><b>${esc(oname(o))}</b><span>Лишилось: ${SENT.filter(s => !o.sent?.[s[0]]).map(s => s[2].toLowerCase()).join(', ')}</span></button>`).join('')}` : ''}
- <h2>Пора виставити відео</h2>${[...S.posts].sort(by).map(q => { const a = q.last ? ago(q.last) : 99, now = due(q); return `<div class="post${now ? ' now' : ''}"><div><b>${esc(q.n)}</b><span>${q.last ? (a ? `Останнє ${a} ${days(a)} тому` : 'Виставлено сьогодні') : 'Ще не було'}${now ? ', пора' : `, наступне через ${q.every - a} ${days(q.every - a)}`}</span></div><button class="btn${now ? ' y' : ''}" data-ps="${esc(q.id)}">Виставив</button></div>`; }).join('')}
- ${[...new Set([...CATS, ...op.map(t => t.c)])].map(c => `<h2>${esc(CN[c] || c)}</h2>${op.filter(t => t.c === c).map(task).join('')}${addF('task', 'Дописати', `data-c="${esc(c)}"`)}`).join('')}
+ const cs = [...new Set([...CATS, ...op.map(t => t.c)])], cur = cs.includes(S.cat) ? S.cat : cs[0], st = op.filter(t => t.tom);
+ return `<div class="stv"><p><b>${n === N ? `Груба ${L} готова` : `${n} з ${N} цеглин`}</b>${n === N ? 'Наступна справа почне нову.' : 'Справа = цеглина.'}</p>${stove(n, anim)}</div>
+ <div class="posts">${[...S.posts].sort(by).map(q => { const now = due(q), a = q.last ? ago(q.last) : 99; return `<button class="${now ? 'now' : ''}" data-ps="${esc(q.id)}"><b>${esc(q.n)}</b><span>${now ? 'пора виставити' : `через ${q.every - a} ${days(q.every - a)}`}</span></button>`; }).join('')}${unsent().slice(0, 3).map(o => `<button class="now" data-oo="${esc(o.id)}"><b>${esc(cut(oname(o)))}</b><span>скинути господарю</span></button>`).join('')}</div>
+ ${st.length ? `<h2>★ Важливе</h2>${st.map(task).join('')}` : ''}
+ <div class="chips cats">${cs.map(c => { const k = op.filter(t => t.c === c).length; return `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === cur}">${esc(CN[c] || c)}${k ? ` ${k}` : ''}</button>`; }).join('')}</div>
+ ${addF('task', 'Дописати', `data-c="${esc(cur)}"`)}${op.filter(t => t.c === cur && !t.tom).map(task).join('') || '<div class="empty">Тут порожньо.</div>'}
  <details class="dn" data-k="dn"><summary>Зроблено: ${dn.length}</summary>${dn.map(task).join('')}</details>`;
 }
 function vIdei() {
  if (S.items) return `<p class="hint">${S.ai ? 'Перевір, чи все правильно.' : 'Розумний помічник зараз не відповів, тому розклав просто по словах. Перевір розділи.'}</p>${S.items.map((x, i) => `<div class="id"><input data-it="${i}" value="${esc(x.t)}" aria-label="Справа"><button class="x" data-ix="${i}" aria-label="Прибрати">✕</button><select data-ic="${i}" aria-label="Розділ">${CATS.map(c => `<option value="${c}"${c === x.c ? ' selected' : ''}>${CN[c] || c}</option>`).join('')}</select></div>`).join('')}<button class="btn y wide" data-iadd="1">Додати все у Справи</button><button class="btn wide" data-iback="1">Назад до тексту</button>`;
  const v = S.tasks.filter(t => t.c === 'Відео' && !t.done).sort(by);
- return `<p class="hint">Пиши або диктуй усе підряд, як у нотатках. Програма розділить на справи і розкладе по розділах.</p><textarea id="idea" aria-label="Ідеї" style="min-height:220px" placeholder="Зняти як кладемо комин, купити круг на станок, поклеїти оголошення в Іваничах…">${esc(S.idea)}</textarea><button class="btn y wide" data-igo="1"${S.wait ? ' disabled' : ''}>${S.wait ? 'Розкладаю…' : 'Розкласти'}</button><h2>План відео</h2>${v.map(task).join('') || '<div class="empty">Ще порожньо.</div>'}${addF('task', 'Дописати відео', 'data-c="Відео"')}`;
+ return `<p class="hint">Диктуй усе підряд, програма сама розкладе.</p><textarea id="idea" aria-label="Ідеї" style="min-height:220px" placeholder="Зняти як кладемо комин, купити круг на станок, поклеїти оголошення в Іваничах…">${esc(S.idea)}</textarea><button class="btn y wide" data-igo="1"${S.wait ? ' disabled' : ''}>${S.wait ? 'Розкладаю…' : 'Розкласти'}</button><h2>План відео</h2>${v.map(task).join('')}${addF('task', 'Дописати відео', 'data-c="Відео"')}`;
 }
 
 /* ---------- цифри ---------- */
@@ -360,20 +409,69 @@ function bars(el, pts) {
  const W = el.clientWidth; if (!W || !pts.length) return; const H = 210, t = 26, bt = 26, m = Math.max(...pts.map(q => q[1])) || 1, w = W / pts.length, k = pts.findIndex(q => q[1] === m), x = k * w + w / 2;
  el.innerHTML = pts.map((q, i) => { const h = q[1] / m * (H - t - bt); return `<rect x="${i * w + 1}" y="${H - bt - h}" width="${Math.max(1, w - 2)}" height="${h}" rx="2" fill="${i === k ? '#ffb800' : 'var(--txt)'}"/>`; }).join('') + `<text class="v" x="${Math.min(W - 70, Math.max(70, x))}" y="17" text-anchor="middle">${dm(pts[k][0])}: ${n1(m)}</text><text x="0" y="${H - 6}">${dm(pts[0][0])}</text><text x="${W}" y="${H - 6}" text-anchor="end">${dm(pts[pts.length - 1][0])}</text>`;
 }
-function charts() { const s = S.stats; if (S.tab !== 'cyfry') return; if ($('sb')) bars($('sb'), S.site.days.slice(-35).map(q => [q.d, q.v])); if (!s) return; s.lines.forEach((l, i) => $('ln' + i) && line($('ln' + i), l.pts.map(q => [q.d, q.v]), l.goal)); $('vb') && bars($('vb'), s.views.map(q => [q.d, q.v])); }
+const NET = { yt: ['YouTube', '#d6322e', /youtube/i], fb: ['Facebook', '#2a6fc4', /facebook/i], tt: ['TikTok', '#14805a', /tiktok/i], st: ['Сайт', '#b5651d'] };
+const PAL = ['#a8331b', '#ffb800', '#2a6fc4', '#14805a', '#7a5ba8', '#8d837b', '#d98a5b'];
+const goalOf = k => S.stats?.goals.find(g => NET[k][2]?.test(g.n)), lineOf = k => S.stats?.lines.find(l => NET[k][2]?.test(l.n)), listOf = re => S.stats?.lists.find(l => re.test(l.n) || re.test(l.s || ''));
+const week = () => (S.site?.days || []).slice(-7);
+// кружечок: скільки є з цілі
+function ring(k, v, goal, big, small) {
+ const C = 2 * Math.PI * 52, q = goal ? Math.min(1, v / goal) : 1;
+ return `<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="#f0e9e4"/><circle cx="60" cy="60" r="52" stroke="${k}" stroke-dasharray="${C * q} ${C}" transform="rotate(-90 60 60)"${q ? '' : ' opacity="0"'}/><text x="60" y="${small ? 62 : 70}" class="b">${big}</text>${small ? `<text x="60" y="82">${small}</text>` : ''}</svg>`;
+}
+function donut(l) {
+ const sum = l.rows.reduce((a, r) => a + r.v, 0) || 1, C = 2 * Math.PI * 42; let at = 0;
+ return `<div class="don"><svg viewBox="0 0 120 120" aria-hidden="true">${l.rows.map((r, i) => { const d = r.v / sum * C, x = `<circle cx="60" cy="60" r="42" fill="none" stroke="${PAL[i % 7]}" stroke-width="26" stroke-dasharray="${Math.max(0, d - 1.5)} ${C}" stroke-dashoffset="${-at}" transform="rotate(-90 60 60)"/>`; at += d; return x; }).join('')}</svg><ul>${l.rows.map((r, i) => `<li><i style="background:${PAL[i % 7]}"></i>${esc(r.n)}<b>${num(r.v)}${esc((l.u || '').trim())}</b></li>`).join('')}</ul></div>`;
+}
+// два списки в одному: спільні рядки, два кольори
+function duo(a, b, ca, cb, na, nb) {
+ const share = l => { const s = l.u ? 1 : l.rows.reduce((q, r) => q + r.v, 0) / 100 || 1; return Object.fromEntries(l.rows.map(r => [r.n, r.v / s])); };
+ const A = share(a), Z = share(b), ks = [...new Set([...a.rows, ...b.rows].map(r => r.n))].sort(a.u ? (x, y) => parseInt(x) - parseInt(y) : (x, y) => (A[y] || 0) + (Z[y] || 0) - (A[x] || 0) - (Z[x] || 0)), m = Math.max(...Object.values(A), ...Object.values(Z));
+ const t = (v, c) => `<div class="track"><i style="width:${(v || 0) / m * 100}%;background:${c}"></i></div>`;
+ return `<p class="leg"><i style="background:${ca}"></i>${na}<i style="background:${cb}"></i>${nb}</p>${ks.map(k => `<div class="duo"><span>${esc(k)}</span><div>${t(A[k], ca)}${t(Z[k], cb)}</div></div>`).join('')}`;
+}
+const hbar = (l, c) => { const m = Math.max(...l.rows.map(r => r.v)) || 1; return l.rows.map(r => `<div class="hb"><span>${esc(r.n)}</span><b>${num(r.v)}${esc(l.u || '')}</b><div class="track"><i style="width:${r.v / m * 100}%;background:${c}"></i></div></div>`).join(''); };
+const chart = (id, l, c) => `<svg class="ch" id="${id}" style="--txt:${c}" role="img" aria-label="${esc(l)}"></svg>`;
+// усі мережі разом: скільки людей додалось від першого дня
+function multi(el, ls) {
+ const W = el.clientWidth; if (!W) return; const H = 210, all = ls.flatMap(l => l.pts.map(q => +new Date(q.d + 'T12:00'))), x0 = Math.min(...all), x1 = Math.max(...all), hi = Math.max(1, ...ls.flatMap(l => l.pts.map(q => q.v - l.pts[0].v))), X = d => 8 + (d - x0) / (x1 - x0 || 1) * (W - 66), Y = v => H - 28 - v / hi * (H - 54);
+ el.innerHTML = ls.map(l => { const Q = l.pts.map(q => [X(+new Date(q.d + 'T12:00')), Y(q.v - l.pts[0].v)]), z = Q[Q.length - 1]; return `<polyline points="${Q.map(q => q.join()).join(' ')}" fill="none" stroke="${l.c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${z[0]}" cy="${z[1]}" r="6" fill="${l.c}"/><text class="v" x="${z[0] + 10}" y="${z[1] + 5}">+${n1(l.pts[l.pts.length - 1].v - l.pts[0].v)}</text>`; }).join('') + `<text x="8" y="${H - 6}">${dm(new Date(x0).toLocaleDateString('sv-SE'))}</text><text x="${W - 58}" y="${H - 6}" text-anchor="end">${dm(new Date(x1).toLocaleDateString('sv-SE'))}</text>`;
+}
+function charts() {
+ if (S.tab !== 'cyfry') return; const s = S.stats;
+ if ($('sb')) bars($('sb'), S.site.days.slice(-35).map(q => [q.d, q.v]));
+ if (!s) return;
+ if ($('ml')) multi($('ml'), ['yt', 'fb'].map(k => ({ ...lineOf(k), c: NET[k][1] })).filter(l => l.pts?.length > 1));
+ if ($('ln')) { const l = lineOf(S.ct); line($('ln'), l.pts.map(q => [q.d, q.v]), l.goal); }
+ if ($('vb')) bars($('vb'), s.views.map(q => [q.d, q.v]));
+}
 new ResizeObserver(charts).observe($('main'));
+const tile = (k, v, goal, w) => `<button class="rt" data-ct="${k}">${ring(NET[k][1], v, goal, n1(v), goal ? `з ${n1(goal)}` : 'за тиждень')}<b>${NET[k][0]}</b><span>${w}</span></button>`;
+const upd = t => `<p class="leg">${t}</p>`, full = k => `<a class="lnk" href="${LIVE[k]}" target="_blank" rel="noopener">Відкрити ${NET[k][0]}</a>`;
+function vNet(k) {
+ const g = goalOf(k), l = lineOf(k), c = NET[k][1], s = S.stats; if (!g) return '<div class="empty">Цифр ще немає.</div>';
+ const ag = s.lists.find(x => / %|%/.test(x.u || '') && NET[k][2].test(x.s || '')), ct = s.lists.find(x => !x.u && NET[k][2].test(x.s || ''));
+ return `<div class="big1">${ring(c, g.v, g.goal, n1(g.v), `з ${n1(g.goal)}`)}<div><b>${g.v >= g.goal ? 'Ціль є!' : `Ще ${n1(g.goal - g.v)}`}</b><span>+${n1(g.w || 0)} за тиждень</span></div></div>
+ ${l ? `<h2>Як росте</h2>${chart('ln', l.n, c)}` : ''}${k === 'yt' && s.views?.length ? `<h2>Перегляди по днях</h2>${chart('vb', 'Перегляди по днях', c)}` : ''}
+ ${k === 'yt' && S.site?.yt?.length ? `<h2>Останні відео</h2>${hbar({ rows: S.site.yt.slice(0, 8).map(x => ({ n: x.t, v: x.v })) }, c)}` : ''}
+ ${ag ? `<h2>Скільки їм років</h2>${donut(ag)}` : ''}${ct ? `<h2>Звідки вони</h2>${hbar(ct, c)}` : ''}${upd(`Цифри на ${dm(s.date)}, оновлюються щосереди.`)}${full(k)}`;
+}
 function vSite() {
- const y = S.site?.days || [], l = y[y.length - 1], w = y.slice(-7).reduce((q, x) => q + x.v, 0), m = y.slice(-7).reduce((q, x) => q + x.m, 0);
- return (l ? `<h2>Татів сайт</h2><p class="sub">Оновлюється саме щодня. Останні цифри за ${dm(l.d)}.</p><div class="goal"><div>Заходів за добу<span>${n1(l.v)}</span></div><small>За останні ${y.slice(-7).length} ${days(y.slice(-7).length)}: ${n1(w)}${w ? `, з телефону ${Math.round(m / w * 100)}%` : ''}</small></div>${y.length > 1 ? '<svg class="ch" id="sb" role="img" aria-label="Заходи на сайт по днях"></svg>' : ''}` : '')
- + (!admin() ? '' : l ? '<button class="btn wide" data-site="1">Оновити цифри сайту зараз</button>' : '<h2>Татів сайт</h2><p class="hint">Щоб заходи на сайт показувались тут самі, встав ключ із Clarity: Settings → Data Export → Generate new API token.</p><input id="clk" type="password" autocomplete="off" class="srch" placeholder="Ключ із Clarity" aria-label="Ключ із Clarity"><button class="btn y wide" data-site="1">Підключити</button>');
+ const y = week(), l = y[y.length - 1], c = NET.st[1], w = y.reduce((q, x) => q + x.v, 0), m = y.reduce((q, x) => q + x.m, 0), sc = y.filter(x => x.sc), tm = y.filter(x => x.tm), avg = (a, k) => a.length ? a.reduce((q, x) => q + x[k], 0) / a.length : 0, src = {};
+ for (const d of y) for (const [n, v] of Object.entries(d.src || {})) src[n] = (src[n] || 0) + v;
+ const ac = listOf(/що роблять/i), ct = listOf(/звідки люди на сайті/i), sr = Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => ({ n, v }));
+ if (!l) return '<h2>Підключити сайт</h2><p class="hint">Встав ключ із Clarity: Settings → Data Export → Generate new API token.</p><input id="clk" type="password" autocomplete="off" class="srch" placeholder="Ключ із Clarity" aria-label="Ключ із Clarity"><button class="btn y wide" data-site="1">Підключити</button>';
+ return `<div class="rings">${ring(c, w, 0, n1(w), y.length < 7 ? `за ${y.length} ${days(y.length)}` : 'за тиждень')}${w ? ring('#2a6fc4', m, w, Math.round(m / w * 100) + '%', 'з телефону') : ''}${sc.length ? ring('#14805a', avg(sc, 'sc'), 100, Math.round(avg(sc, 'sc')) + '%', 'догортали') : ''}${tm.length ? ring('#7a5ba8', 1, 0, Math.round(avg(tm, 'tm')) + ' с', 'на сайті') : ''}</div>
+ ${S.site.days.length > 1 ? `<h2>Заходи по днях</h2>${chart('sb', 'Заходи по днях', c)}` : ''}${sr.length ? `<h2>Звідки зайшли</h2>${donut({ rows: sr })}` : ''}
+ ${ac ? `<h2>Що там роблять</h2>${donut({ rows: ac.rows.filter(r => r.v) })}` : ''}${ct ? `<h2>З яких міст</h2>${hbar(ct, c)}` : ''}
+ ${upd(`Заходи до ${dm(l.d)}, оновлюються самі щодня.${ac ? ` Натискання й міста на ${dm(S.stats.date)}, щосереди.` : ''}`)}<div class="lks"><button class="lnk" data-site="1">Оновити зараз</button>${full('st')}</div>`;
 }
 function vCyfry() {
- const s = S.stats, out = admin() ? `<h2>Уся статистика</h2><p class="sub">Кнопка відкриває сторінку зі свіжими цифрами.</p>${LIVE.map(([n, h, u]) => `<a class="btn wide" style="margin-bottom:10px" href="${u}" target="_blank" rel="noopener">${n}</a><p class="hint">${h}</p>`).join('')}` : '';
- if (!s) return '<div class="empty">Цифр ще немає.</div>' + vSite() + out;
- return `<h2>Наші цілі</h2><p class="sub">Цифри на ${dm(s.date)}. Оновлюються щосереди.</p>` + s.goals.map(g => `<div class="goal"><div>${esc(g.n)}<span>${n1(g.v)}</span></div><div class="track"><i style="width:${Math.min(100, g.v / g.goal * 100)}%"></i></div><small>${g.v >= g.goal ? 'Ціль досягнуто' : `До ${n1(g.goal)} лишилось ${n1(g.goal - g.v)}`}${g.w != null ? `, за тиждень +${n1(g.w)}` : ''}</small></div>`).join('')
- + vSite()
- + s.lines.map((l, i) => `<h2>${esc(l.n)}</h2><svg class="ch" id="ln${i}" role="img" aria-label="${esc(l.n)}"></svg>`).join('') + '<h2>Перегляди на YouTube по днях</h2><svg class="ch" id="vb" role="img" aria-label="Перегляди по днях"></svg>'
- + s.lists.map(l => { const m = Math.max(...l.rows.map(r => r.v)) || 1; return `<h2>${esc(l.n)}</h2><p class="sub">${esc(l.s)}</p>` + l.rows.map(r => `<div class="hb"><span>${esc(r.n)}</span><b>${String(r.v).replace('.', ',')}${esc(l.u || '')}</b><div class="track"><i style="width:${r.v / m * 100}%"></i></div></div>`).join(''); }).join('') + out;
+ const s = S.stats, y = week(), t = seg([['all', 'Усе'], ...Object.entries(NET).map(([k, n]) => [k, n[0]])], 'ct', S.ct);
+ if (S.ct === 'st') return t + vSite(); if (S.ct !== 'all') return t + vNet(S.ct);
+ const g = ['yt', 'fb', 'tt'].map(k => [k, goalOf(k)]).filter(x => x[1]), pc = (s?.lists || []).filter(l => l.u), ag = [pc.find(l => /youtube/i.test(l.s)), pc.find(l => /facebook/i.test(l.s))], ct = [listOf(/звідки люди на сайті/i), listOf(/звідки люди в групі/i)];
+ return `${t}<div class="rts">${g.map(([k, x]) => tile(k, x.v, x.goal, `+${n1(x.w || 0)} за тиждень`)).join('')}${y.length ? tile('st', y.reduce((q, x) => q + x.v, 0), 0, 'заходи') : ''}</div>
+ ${s ? `<h2>Скільки людей додалось</h2><p class="leg"><i style="background:${NET.yt[1]}"></i>YouTube<i style="background:${NET.fb[1]}"></i>Facebook</p>${chart('ml', 'Ріст YouTube і Facebook', '#a8331b')}` : ''}
+ ${ag[0] && ag[1] ? `<h2>Скільки років нашим людям</h2>${duo(ag[0], ag[1], NET.yt[1], NET.fb[1], 'YouTube', 'Facebook')}` : ''}${ct[0] && ct[1] ? `<h2>Звідки вони</h2>${duo(ct[0], ct[1], NET.st[1], NET.fb[1], 'Сайт', 'Facebook')}` : ''}`;
 }
 
 /* ---------- шпаргалка, відповіді, працівник ---------- */
@@ -381,19 +479,25 @@ const vShp = () => SHP.map(([n, a], i) => `<details class="box" data-k="sh${i}">
 const txt = k => S.texts.find(x => x.id === k)?.t ?? TXT.find(x => x[0] === k)[2];
 const vVidp = () => `<p class="hint">Відкрий, за потреби зміни і натисни «Переслати».</p>${TXT.map(([k, n]) => `<details class="box" data-k="tx-${k}"><summary>${n}</summary><textarea data-tx2="${k}" aria-label="${n}" style="min-height:220px"${role() === 'work' ? ' readonly' : ''}>${esc(txt(k))}</textarea><button class="btn y wide" data-sn="${k}">Переслати</button></details>`).join('')}`;
 const rates = () => ({ rate: 100, pct: 15, ...strip(cfg('pay')) });
-function payOf() { const c = S.calc, r = rates(); return Math.max(0, Math.round(r.rate * val(c.h) + r.pct / 100 * Math.max(0, val(c.sum) - val(c.road) - val(c.mat)))); }
+const owed = n => S.work.filter(w => w.who === n && !w.pd), hrs = a => a.reduce((q, w) => q + val(w.h), 0);
+function payOf() { const c = S.calc, r = rates(), o = O(c.obj); return Math.max(0, Math.round(r.rate * hrs(owed(S.wa.slice(2))) + (o ? r.pct / 100 * Math.max(0, money(o.price) - roadOf(o) - val(o.mat)) : 0))); }
+const wform = who => `<form id="wf" data-who="${esc(who)}"><div class="two"><label class="f">Дата<input name="date" type="date" value="${today()}" required></label><label class="f">Годин<input name="h" inputmode="decimal" required></label></div><label class="f">Де і що робив<input name="place"></label><button class="btn y wide">Записати</button></form>`;
+function hist(n) {
+ const a = [...S.work.filter(w => w.who === n).map(w => ({ ...w, k: 'wx' })), ...S.pay.filter(w => w.who === n).map(w => ({ ...w, k: 'px' }))].sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+ return a.length ? `<details class="dn" data-k="wh-${esc(n)}"><summary>Історія</summary>${a.map(w => { const t = `<div class="wh1"><span>${dm(w.date)}</span><span>${esc(w.place || w.note || (w.k === 'px' ? 'виплата' : ''))}</span><b class="${w.k}">${w.k === 'px' ? n1(w.pay) + ' грн' : num(w.h) + ' год'}</b></div>`; return admin() || w.k === 'wx' ? swr(w.k, w.id, t) : t; }).join('')}</details>` : '';
+}
+function wcard(n) {
+ const u = owed(n), h = hrs(u), r = rates(), m = today().slice(0, 7), pd = S.pay.filter(w => w.who === n && (w.date || '').startsWith(m)).reduce((q, w) => q + val(w.pay), 0), me = !admin();
+ return `<div class="card"><b>${esc(n)}</b><div class="rings">${ring('#a8331b', h, 0, num(h), 'годин винні')}${ring('#14805a', pd, 0, n1(pd), 'грн місяць')}</div>
+ ${me ? '' : `<div class="btns"><button class="btn" data-wa="h:${esc(n)}">Записати години</button><button class="btn y" data-wa="p:${esc(n)}">Заплатити${h ? ` ${n1(h * r.rate)}` : ''}</button></div>`}
+ ${S.wa === 'h:' + n ? wform(n) : ''}${S.wa === 'p:' + n ? `<div style="margin-top:14px"><label class="f">Додати ${num(r.pct)}% від обʼєкта (не обовʼязково)<select data-cf="obj"><option value="">Тільки за години</option>${S.obj.filter(o => o.st === 'done' && o.price).sort((a, d) => (d.date || '').localeCompare(a.date || '')).slice(0, 15).map(o => `<option value="${esc(o.id)}"${S.calc.obj === o.id ? ' selected' : ''}>${esc([cut(oname(o)), o.adr].filter(Boolean).join(', '))}</option>`).join('')}</select></label>${inp('Скільки, грн', 'id="payv" inputmode="numeric"', payOf())}<button class="btn y wide" data-pay="${esc(n)}">Записати виплату</button></div>` : ''}${hist(n)}</div>`;
+}
 function vPrac() {
- const h = [...S.work].sort((a, c) => (c.date || '').localeCompare(a.date || '')), py = [...S.pay].sort((a, c) => (c.date || '').localeCompare(a.date || ''));
- const list = `<h2>Години</h2>${h.map(w => `<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm2">${dm(w.date)}, ${num(w.h)} год${admin() ? ', ' + esc(w.who) : ''}<span class="cm">${esc([w.place, w.note].filter(Boolean).join('. '))}</span></span><button class="btn" data-wx="${esc(w.id)}" aria-label="Видалити">✕</button></div>`).join('') || '<div class="empty">Ще не записано.</div>'}<h2>Виплати</h2>${py.map(w => `<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm2">${n1(w.pay)} грн${admin() ? ', ' + esc(w.who) : ''}<span class="cm">${esc([dm(w.date), w.place].filter(Boolean).join(', '))}</span></span>${admin() ? `<button class="btn" data-px="${esc(w.id)}" aria-label="Видалити">✕</button>` : '<span></span>'}</div>`).join('') || '<div class="empty">Ще не було.</div>'}`;
- if (!admin()) return `<form id="wf"><h2>Записати години</h2><label class="f">Де працював<input name="place" list="pl" required></label><datalist id="pl">${S.obj.map(o => `<option value="${esc([o.n, o.adr].filter(Boolean).join(', '))}">`).join('')}</datalist><div class="two"><label class="f">Дата<input name="date" type="date" value="${today()}" required></label><label class="f">Годин<input name="h" inputmode="decimal" required></label></div><label class="f">Що робив<input name="note"></label><button class="btn y wide">Записати</button></form>${list}`;
- const c = S.calc, r = rates();
- return `<p class="hint">Працівник входить своїм кодом. Він бачить «Завтра», «Проєкт», інструменти, фото, шпаргалку й готові відповіді. Клієнтів, справи і цифри не бачить.</p>
- <h2>Хто працює</h2>${S.users.map(u => `<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm2">${esc(u.name)}</span><button class="btn" data-ux="${esc(u.name)}">Прибрати</button></div>`).join('') || '<div class="empty">Поки нікого.</div>'}
- <form id="uf" autocomplete="off"><div class="two" style="margin-top:12px"><label class="f">Імʼя<input name="name" maxlength="40" required></label><label class="f">Код, від 6 знаків<input name="code" minlength="6" maxlength="64" required></label></div><button class="btn y wide">Додати працівника</button></form>
- <h2>Скільки заплатити</h2><label class="f">Обʼєкт<select data-cf="obj"><option value="">Вибери або впиши суму нижче</option>${[...S.obj].filter(o => o.price).sort((a, d) => (d.date || '').localeCompare(a.date || '')).map(o => `<option value="${esc(o.id)}"${c.obj === o.id ? ' selected' : ''}>${esc([oname(o), o.adr, dm(o.date)].filter(Boolean).join(', '))}</option>`).join('')}</select></label>
- <div class="two">${inp('Сума, грн', 'data-cf="sum" inputmode="numeric"', c.sum ?? '')}${inp('Годин', 'data-cf="h" inputmode="decimal"', c.h ?? '')}${inp('Дорога, грн', 'data-cf="road" inputmode="numeric"', c.road ?? '')}${inp('Матеріали, грн', 'data-cf="mat" inputmode="numeric"', c.mat ?? '')}${inp('Грн за годину', 'data-cr="rate" inputmode="numeric"', r.rate)}${inp('Відсоток', 'data-cr="pct" inputmode="decimal"', r.pct)}</div>
- <div class="sum"><div class="tot" style="border:0;margin:0"><span>Працівнику</span><b id="pay">${n1(payOf())} грн</b></div><p>Відсоток рахується від суми без дороги й матеріалів.</p></div>
- ${S.users.length ? `<label class="f">Кому<select data-cf="who">${S.users.map(u => `<option${c.who === u.name ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label><button class="btn y wide" data-pay="1">Записати виплату</button>` : ''}${list}`;
+ if (!admin()) return wcard(S.me.name) + '<h2>Записати години</h2>' + wform(S.me.name);
+ const r = rates();
+ return `${S.users.map(u => wcard(u.name)).join('') || '<div class="empty">Поки нікого. Додай імʼя і код, і людина ввійде зі свого телефона.</div>'}
+ <details class="box" data-k="w-add"><summary>Додати працівника</summary><form id="uf" autocomplete="off"><div class="two"><label class="f">Імʼя<input name="name" maxlength="40" required></label><label class="f">Код, від 6 знаків<input name="code" minlength="6" maxlength="64" required></label></div><button class="btn y wide">Додати</button></form><p class="hint">Бачить: інструменти, фото, розрахунок, шпаргалку, свої години. Клієнтів, справ і цифр не бачить.</p>${S.users.map(u => `<button class="lnk" data-ux="${esc(u.name)}">Прибрати: ${esc(u.name)}</button>`).join('')}</details>
+ <details class="box" data-k="w-rate"><summary>Скільки платимо</summary><div class="two">${inp('Грн за годину', 'data-cr="rate" inputmode="numeric"', r.rate)}${inp('% від обʼєкта', 'data-cr="pct" inputmode="decimal"', r.pct)}</div></details>`;
 }
 
 /* ---------- екран ---------- */
@@ -402,26 +506,29 @@ let shown = '';
 function render() {
  if (!S.me) return;
  const main = $('main'), f = document.activeElement, inMain = main.contains(f), keyOf = e => [...e.attributes].filter(a => a.name.startsWith('data-') || a.name === 'id').map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
- const fkey = inMain ? (f.tagName === 'INPUT' && f.closest('form.add') ? 'form' + keyOf(f.closest('form')) + ' input' : keyOf(f)) : '', where = S.tab + '|' + S.sub + '|' + p.step;
+ const fkey = inMain ? (f.tagName === 'INPUT' && f.closest('form.add') ? 'form' + keyOf(f.closest('form')) + ' input' : keyOf(f)) : '', where = [S.tab, S.sub, p.step, p.var, S.ed, S.cat, S.ct, S.ot].join('|');
  const same = where === shown, op = same ? [...main.querySelectorAll('details[open][data-k]')].map(d => d.dataset.k) : [];
  const drafts = same ? [...main.querySelectorAll('form')].map(fm => [...fm.elements].map(e => e.value)) : [];
  main.innerHTML = V[S.tab](); shown = where;
  for (const k of op) main.querySelector(`details[data-k="${k}"]`)?.setAttribute('open', '');
  if (same) { const fs = [...main.querySelectorAll('form')]; if (fs.length === drafts.length) fs.forEach((fm, i) => [...fm.elements].forEach((e, j) => { if (e.tagName === 'INPUT' && drafts[i][j]) e.value = drafts[i][j]; })); if (fkey) main.querySelector(fkey)?.focus({ preventScroll: true }); }
- const deep = (S.tab === 'proekt' && p.step > 1) || (['foto', 'obj'].includes(S.tab) && S.sub !== '');
+ const deep = (S.tab === 'proekt' && (p.step > 1 || p.var || p.oid)) || (['foto', 'obj'].includes(S.tab) && S.sub !== '');
  $('back').hidden = !deep; $('burger').hidden = deep;
- $('hd').textContent = S.tab === 'proekt' ? (p.step === 1 ? 'Проєкт' : p.step === 2 ? pname() : 'Перед відправкою') : S.tab === 'foto' && S.sub !== '' ? FOTO[S.sub][0] : S.tab === 'obj' && S.sub ? 'Обʼєкт' : S.tab === 'prac' && !admin() ? 'Мої години' : PAGES[S.tab];
+ $('hd').textContent = S.tab === 'proekt' ? (p.step === 1 ? (p.var ? 'Барбекю' : 'Проєкт') : p.step === 2 ? pname() : 'Перед відправкою') : S.tab === 'foto' && S.sub !== '' ? FOTO[S.sub][0] : S.tab === 'obj' && S.sub ? (S.ed ? 'Змінити' : 'Обʼєкт') : S.tab === 'prac' && !admin() ? 'Мої години' : PAGES[S.tab];
  const bb = S.tab === 'proekt' ? pbar() : ''; $('bar').innerHTML = bb; $('bar').hidden = !bb; $('bar').classList.toggle('b3', p.step === 2);
  const n = admin() ? S.posts.filter(due).length + unsent().length : 0; $('burger').innerHTML = '☰ Меню' + (n ? `<i aria-label="нагадувань: ${n}">${n}</i>` : '');
  $('nav').innerHTML = NAV.map(k => `<button data-nav="${k}"${S.tab === k ? ' aria-selected="true" aria-current="page"' : ''}>${svg(k)}${k === 'foto' ? 'Фото' : PAGES[k]}</button>`).join('');
- charts();
+ document.querySelectorAll('.qa textarea').forEach(grow);
+ charts(); if (S.tab === 'proekt') savePj();
 }
-function go(t) { S.tab = t; S.sub = ''; S.open = S.edit = ''; if (t === 'proekt') p.step = 1; render(); scrollTo(0, 0); }
+const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
+function go(t) { S.tab = t; S.sub = ''; S.ed = false; S.open = S.edit = S.ta = S.wa = ''; if (t === 'proekt') { p.step = 1; p.var = false; p.oid = ''; } render(); scrollTo(0, 0); }
 function drawer(o) {
  if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[role()].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
+const openObj = id => { S.from = S.tab === 'obj' ? '' : S.tab === 'proekt' ? '' : S.tab; S.tab = 'obj'; S.sub = id; S.ed = false; };
 const O = i => S.obj.find(x => x.id === i), T = i => S.tasks.find(x => x.id === i), L = i => S.tools.find(x => x.id === i);
 async function each(a, fn) { for (const x of a) await fn(x); }
 
@@ -437,9 +544,14 @@ document.addEventListener('click', async ev => {
   api('POST', '/api/site', { key: key || '' }).then(r => { S.site = r.site; render(); toast('Готово'); }, x => { e.disabled = false; toast({ key: 'Clarity не прийняв ключ', limit: 'На сьогодні досить, спробуй завтра', nokey: 'Спершу встав ключ' }[x.why] || 'Не вдалось, спробуй пізніше'); });
  } else if (d.ls) { const l = LINKS[d.ls]; share({ title: l[0], url: l[1] }); }
  else if (d.out) { if (sure(e, 'Точно вийти?')) { await api('POST', '/api/logout').catch(() => {}); location.reload(); } }
- else if (e.id === 'back') { if (S.tab === 'proekt') { p.step--; p.mode = ''; } else S.sub = ''; render(); scrollTo(0, 0); }
+ else if (e.id === 'back') { if (S.tab === 'proekt') { if (p.step === 2 && p.oid || p.step === 1 && !p.var) { openObj(p.oid); p.oid = ''; } else if (p.step > 1) p.step--; else p.var = false; p.mode = ''; } else if (S.ed) S.ed = false; else { S.sub = ''; if (S.from) { S.tab = S.from; S.from = ''; } } render(); scrollTo(0, 0); }
+ else if (d.undo) { const f = undo; $('toast').classList.remove('on', 'act1'); undo = null; f?.(); }
  // проєкт
- else if (d.main) { p.sel = [...MAIN[d.main][1]]; p.ch = Math.max(0, ...p.sel.map(g => G[g][2])) || 1; p.m = !p.sel.length || p.sel.some(g => G[g][2]) ? 5 : 0; p.f = -1; calc(); p.step = 2; render(); scrollTo(0, 0); }
+ else if (d.main && MAIN[d.main][2]) { p.var = true; render(); scrollTo(0, 0); }
+ else if (d.main || d.bq) { p.sel = [...(d.bq ? BBQ[d.bq] : MAIN[d.main])[1]]; p.ch = Math.max(0, ...p.sel.map(g => G[g][2])) || 1; p.m = !p.sel.length || p.sel.some(g => G[g][2]) ? 5 : 0; p.f = -1; calc(); p.step = 2; render(); scrollTo(0, 0); }
+ else if (d.pnew) { const o = { id: nid(), n: pname(), st: 'plan', o: -Date.now(), pj: pjOf() }; put('obj', o); openObj(o.id); S.ed = true; render(); toast('Допиши, для кого це'); }
+ else if (d.pj) { openPj(O(d.pj)); render(); scrollTo(0, 0); }
+ else if (d.ptype) { p.step = 1; p.var = false; render(); scrollTo(0, 0); }
  else if (d.pg) { p.sel = p.sel.includes(d.pg) ? p.sel.filter(x => x !== d.pg) : [...p.sel, d.pg]; p.ch = Math.max(p.ch, ...p.sel.map(g => G[g][2])); calc(); render(); }
  else if (d.pf) { p.f = +d.pf; calc(true); render(); }
  else if (d.pkm) { p.km = +d.pkm; render(); }
@@ -452,11 +564,15 @@ document.addEventListener('click', async ev => {
  else if (d.tp) { const t = L(d.tp); put('tools', { ...t, packed: !t.packed }); }
  else if (d.to) { S.open = S.open === d.to ? '' : d.to; render(); }
  else if (d.tm) { const v = e.parentNode.querySelector('.eT').value.trim(); S.open = ''; put('tools', { ...L(d.tm), m: v }); }
- else if (d.tx) { const t = L(d.tx); S.open = ''; t.once ? del('tools', t.id) : put('tools', { ...t, take: false, packed: false }); }
+ else if (d.tx) { const t = L(d.tx); S.open = ''; t.once ? del('tools', t.id) : put('tools', { ...t, take: false, packed: false }); toast('Прибрано', () => put('tools', t)); }
+ else if (d.sg) { const i = document.querySelector('form[data-f=take] input'), a = i.value.split(/[,;]/); a.pop(); i.value = a.length ? a.join(',') + ', ' : ''; $('sg').innerHTML = ''; put('tools', { ...L(d.sg), take: true, packed: false }); }
+ else if (d.more) { S.more = !S.more; render(); }
+ else if (d.ta) { S.ta = S.ta === d.ta ? '' : d.ta; render(); document.querySelector('form[data-g] input')?.focus(); }
+ else if (d.unh) each(S.tools.filter(t => t.hid), t => put('tools', { ...t, hid: false }));
  else if (d.tk) { const t = L(d.tk); put('tools', { ...t, take: !t.take, packed: false }); }
- else if (d.rt) { if (sure(e, 'Точно?')) del('tools', d.rt); }
- else if (d.all) each(S.tools.filter(t => !t.take), t => put('tools', { ...t, take: true, packed: false }));
- else if (d.clr) { if (sure(e, 'Точно очистити?')) { if (role() !== 'work') each(S.obj.filter(o => o.tom), o => put('obj', { ...o, tom: false })); each(S.tools.filter(t => t.take), t => t.once ? del('tools', t.id) : put('tools', { ...t, take: false, packed: false, m: '' })); } }
+ else if (d.rt) { const t = L(d.rt); put('tools', { ...t, hid: true, take: false, packed: false }); toast('Видалено', () => put('tools', t)); }
+ else if (d.all) each(S.tools.filter(t => !t.take && !t.hid), t => put('tools', { ...t, take: true, packed: false }));
+ else if (d.clr) { if (sure(e, 'Точно очистити?')) { each(S.tools.filter(t => t.take), t => t.once ? del('tools', t.id) : put('tools', { ...t, take: false, packed: false, m: '' })); } }
  // фото
  else if (d.fo) { S.sub = +d.fo; render(); scrollTo(0, 0); }
  else if (d.ph) view(S.sub, +d.ph);
@@ -465,25 +581,31 @@ document.addEventListener('click', async ev => {
  else if (e.id === 'vr') step(1);
  else if (e.id === 'vs') { try { shareFile(await (await fetch(psrc())).blob(), 'robota.jpg'); } catch { toast('Немає інтернету'); } }
  // обʼєкти
- else if (d.on) { const o = { id: nid(), n: '', st: 'plan', o: -Date.now() }; S.sub = o.id; put('obj', o); scrollTo(0, 0); document.querySelector('[data-of=n]')?.focus(); }
- else if (d.oo) { S.tab = 'obj'; S.sub = d.oo; render(); scrollTo(0, 0); }
- else if (d.ot) { const o = O(d.ot); put('obj', { ...o, tom: !o.tom }); toast(o.tom ? 'Прибрано із «Завтра»' : 'Записано у «Завтра»'); }
- else if (d.od) { const o = O(d.od), dn = o.st !== 'done'; put('obj', { ...o, st: dn ? 'done' : 'plan', ask: dn, tom: dn ? false : o.tom, date: dn ? o.date || today() : o.date }); scrollTo(0, 0); }
+ else if (d.on) { const o = { id: nid(), n: '', st: 'plan', o: -Date.now() }; openObj(o.id); S.ed = true; put('obj', o); scrollTo(0, 0); document.querySelector('[data-of=n]')?.focus(); }
+ else if (d.oo) { openObj(d.oo); render(); scrollTo(0, 0); }
+ else if (d.ed1) { S.ed = true; render(); scrollTo(0, 0); }
+ else if (d.ed0) { S.ed = false; render(); scrollTo(0, 0); }
+ else if (d.otab) { S.ot = d.otab; render(); }
+ else if (d.norev) { S.norev = !S.norev; $('ol').innerHTML = olist(); }
+ else if (d.rv) put('obj', { ...O(S.sub), rv: +d.rv });
+ else if (d.rw) { const o = O(S.sub), a = o.rw || []; put('obj', { ...o, rw: a.includes(d.rw) ? a.filter(x => x !== d.rw) : [...a, d.rw] }); }
+ else if (d.od) { const o = O(d.od), dn = o.st !== 'done'; put('obj', { ...o, st: dn ? 'done' : 'plan', ask: dn, tom: false, date: dn ? o.date || today() : o.date }); S.ed = false; S.ot = dn ? 'done' : 'plan'; render(); scrollTo(0, 0); }
  else if (d.ov) { const o = O(S.sub); viewL(o.ph.map(x => fsrc(x)), oname(o), +d.ov); }
- else if (d.oq) { const x = document.querySelector('[data-of=note]'), v = x.value.replace(/\s+$/, ''); x.value = (v ? v + '\n' : '') + ASK[d.oq] + ': '; x.focus(); x.setSelectionRange(x.value.length, x.value.length); x.dispatchEvent(new Event('change', { bubbles: true })); }
  else if (d.oxf) { if (sure(e, 'Точно?')) { const o = O(S.sub); put('obj', { ...o, ph: o.ph.filter(x => x !== d.oxf) }); fetch('/api/foto/' + d.oxf, { method: 'DELETE' }).catch(() => {}); } }
- else if (d.ox) { if (sure(e, 'Точно видалити?')) { const o = O(d.ox); S.sub = ''; del('obj', d.ox); (o?.ph || []).forEach(x => fetch('/api/foto/' + x, { method: 'DELETE' }).catch(() => {})); } }
+ else if (d.ox) { if (sure(e, 'Точно видалити?')) { const o = O(d.ox); S.sub = ''; S.ed = false; del('obj', d.ox); (o?.ph || []).forEach(x => fetch('/api/foto/' + x, { method: 'DELETE' }).catch(() => {})); } }
  else if (d.os) { const o = O(S.sub); put('obj', { ...o, sent: { ...o.sent, [d.os]: !o.sent?.[d.os] } }); }
- else if (d.sn) { const ok = await share({ text: txt(d.sn) }), o = d.k2 && O(S.sub); if (ok && o) put('obj', { ...o, sent: { ...o.sent, [d.k2]: true } }); }
+ else if (d.sn) { const ok = await share({ text: txt(d.sn) }), o = d.k2 && O(S.sub); if (ok && o) put('obj', { ...o, sent: { ...o.sent, [d.k2]: true }, ...(d.k2 === 'v' && rvOf(o) < 1 ? { rv: 1 } : {}) }); }
  else if (d.sheet) { try { const r = await api('GET', '/api/sheet'); await navigator.clipboard.writeText(r.f); toast('Скопійовано. Встав у клітинку A1.'); } catch { toast('Не вдалось скопіювати'); } }
  // справи та ідеї
- else if (d.ps) { put('posts', { ...S.posts.find(x => x.id === d.ps), last: today() }); toast('Записав'); }
+ else if (d.ps) { const q = S.posts.find(x => x.id === d.ps); put('posts', { ...q, last: today() }); toast(q.n + ': виставив', () => put('posts', q)); }
+ else if (d.cat) { S.cat = d.cat; S.open = S.edit = ''; render(); }
+ else if (d.ct) { S.ct = d.ct; render(); scrollTo(0, 0); }
+ else if (d.rm2) { const t = T(d.rm2); del('tasks', t.id); toast('Видалено', () => put('tasks', t)); }
  else if (d.d) { const t = T(d.d); put('tasks', { ...t, done: !t.done, at: t.done ? '' : today(), tom: false }); }
  else if (d.o) { S.edit = ''; S.open = S.open === d.o ? '' : d.o; render(); }
  else if (d.tt) { const t = T(d.tt); S.open = ''; put('tasks', { ...t, tom: !t.tom }); }
  else if (d.ed) { S.edit = d.ed; render(); document.querySelector('main .eT')?.focus(); }
  else if (d.sv) { const v = e.parentNode.querySelector('.eT').value.trim(); S.edit = S.open = ''; v ? put('tasks', { ...T(d.sv), t: v }) : render(); }
- else if (d.rm) { if (sure(e, 'Точно видалити?')) { S.open = ''; del('tasks', d.rm); } }
  else if (d.igo) {
   if (!S.idea.trim()) return toast('Спершу напиши ідеї'); S.wait = true; render();
   try { const r = await api('POST', '/api/ideas', { text: S.idea }); S.items = r.items; S.ai = r.ai; } catch { toast('Немає звʼязку, текст лишився'); }
@@ -493,33 +615,36 @@ document.addEventListener('click', async ev => {
  else if (d.iback) { S.items = null; render(); }
  else if (d.iadd) { const a = S.items.filter(x => x.t.trim()), t0 = Date.now(); e.disabled = true; let ok = true; for (let i = 0; i < a.length; i++) ok = await put('tasks', { id: nid(), t: a[i].t.trim(), c: a[i].c, done: false, tom: false, at: '', o: t0 + i }) && ok; if (ok) { S.items = null; S.idea = ''; keep(); toast(`Додано: ${a.length}`); } render(); }
  // працівник
- else if (d.wx) { if (sure(e, 'Точно?')) del('work', d.wx); }
- else if (d.px) { if (sure(e, 'Точно?')) del('pay', d.px); }
+ else if (d.wa) { S.wa = S.wa === d.wa ? '' : d.wa; S.calc = {}; render(); }
+ else if (d.wx) { const w = S.work.find(x => x.id === d.wx); del('work', w.id); toast('Видалено', () => put('work', w)); }
+ else if (d.px) { const w = S.pay.find(x => x.id === d.px), a = S.work.filter(x => x.pd === w.id); del('pay', w.id); each(a, x => put('work', { ...x, pd: '' })); toast('Видалено', () => { put('pay', w); each(a, x => put('work', x)); }); }
  else if (d.ux) { if (sure(e, 'Точно?')) { await api('DELETE', '/api/users', { name: d.ux }).catch(() => toast('Не вийшло')); S.users = await api('GET', '/api/users'); render(); } }
- else if (d.pay) { const c = S.calc, v = payOf(); if (!v) return toast('Впиши суму й години'); const o = O(c.obj); put('pay', { id: nid(), who: c.who || S.users[0].name, place: o ? [oname(o), o.adr].filter(Boolean).join(', ') : '', date: today(), pay: v }); S.calc = {}; render(); toast('Записано'); }
+ else if (d.pay) { const v = val($('payv').value), o = O(S.calc.obj), id = nid(), a = owed(d.pay); if (!v) return toast('Впиши суму'); S.wa = ''; S.calc = {}; put('pay', { id, who: d.pay, place: o ? [cut(oname(o)), o.adr].filter(Boolean).join(', ') : '', date: today(), pay: v }); each(a, x => put('work', { ...x, pd: id })); toast('Записано'); }
 });
 const keep = () => { try { S.idea ? localStorage.setItem('idea', S.idea) : localStorage.removeItem('idea'); } catch {} };
 try { S.idea = localStorage.getItem('idea') || ''; } catch {}
 document.addEventListener('input', e => {
  const t = e.target, d = t.dataset;
- if (d.qi) { const it = p.items[d.qi]; it.v = val(t.value); $('u' + d.qi).textContent = unit(it); $('sum').innerHTML = sumBox(); }
- else if (t.id === 'extra') p.extra = t.value;
+ if (d.qi) { const it = p.items[d.qi]; it.v = val(t.value); $('u' + d.qi).textContent = unit(it); $('sum').innerHTML = sumBox(); savePj(); }
+ else if (t.id === 'extra') { p.extra = t.value; savePj(); }
+ else if (d.qa) grow(t);
+ else if (t.closest('form[data-f=take]')) $('sg').innerHTML = sugg(t.value);
  else if (t.id === 'pvt') p.txt = t.value;
  else if (d.kf) { p[d.kf] = val(t.value); drawOffer(); }
  else if (t.id === 'q') { S.q = t.value; $('ol').innerHTML = olist(); }
  else if (t.id === 'idea') { S.idea = t.value; keep(); }
  else if (d.it) S.items[d.it].t = t.value;
- else if (d.cf && d.cf !== 'obj') { S.calc[d.cf] = t.value; $('pay').textContent = n1(payOf()) + ' грн'; }
 });
 document.addEventListener('change', e => {
  if (e.target.dataset?.af) { const fs = [...e.target.files]; const id = e.target.dataset.af; e.target.value = ''; if (fs.length) addFoto(id, fs); return; }
  const t = e.target, d = t.dataset;
  if (d.price) { const v = val(t.value); if (v > 0) { const c = { ...strip(cfg('prices')), [d.price]: v }; put('cfg', { ...c, id: 'prices' }); } }
  else if (d.osp) { const o = O(S.sub); if (o) { const n = { ...o, sp: { ...o.sp, [d.osp]: t.value.trim() } }; S.obj[S.obj.indexOf(o)] = n; save('obj', n.id, strip(n)); } }
- else if (d.of) { const o = O(S.sub); if (!o) return; const n = { ...o, [d.of]: t.value.trim() }; S.obj[S.obj.indexOf(o)] = n; $('og').textContent = gain(n); save('obj', n.id, strip(n)); }
+ else if (d.qa) { const o = O(S.sub); if (o) { const n = { ...o, qa: { ...o.qa, [d.qa]: t.value.trim() } }; S.obj[S.obj.indexOf(o)] = n; save('obj', n.id, strip(n)); toast('Записано'); } }
+ else if (d.of) { const o = O(S.sub); if (!o) return; const n = { ...o, [d.of]: t.value.trim() }; S.obj[S.obj.indexOf(o)] = n; if ($('rd')) $('rd').textContent = roadT(n); save('obj', n.id, strip(n)); }
  else if (d.tx2) { const v = t.value.trim(), i = S.texts.findIndex(x => x.id === d.tx2), n = { id: d.tx2, t: v }; if (!v) return; if (i < 0) S.texts.push(n); else S.texts[i] = n; save('texts', d.tx2, { t: v }); }
  else if (d.ic) S.items[d.ic].c = t.value;
- else if (d.cf === 'obj') { const o = O(t.value); S.calc = o ? { ...S.calc, obj: o.id, sum: money(o.price), road: val(o.road), mat: val(o.mat) } : { ...S.calc, obj: '' }; render(); }
+ else if (d.cf === 'obj') { S.calc = { obj: t.value }; $('payv').value = payOf(); }
  else if (d.cr) { const v = val(t.value); put('cfg', { ...rates(), [d.cr]: v, id: 'pay' }); }
 });
 // кілька рядків із нотаток вставляються як кілька пунктів
@@ -527,15 +652,47 @@ document.addEventListener('paste', e => { const f = e.target.closest?.('form.add
 let ord = 0;
 function add(f, v) {
  const o = Date.now() + ord++, k = f.dataset.f;
- if (k === 'take') return put('tools', { id: nid(), n: v, g: 'Дописане', my: true, once: true, take: true, packed: false, o });
- if (k === 'tool') return put('tools', { id: nid(), n: v, g: 'Дописане', my: true, take: true, packed: false, o });
- if (k === 'go') { const o1 = S.obj.find(x => x.st !== 'done' && [x.n, x.who, x.adr].some(s => s && s.toLowerCase() === v.toLowerCase())); return put('obj', o1 ? { ...o1, tom: true } : { id: nid(), n: v, st: 'plan', tom: true, o }); }
+ if (k === 'take') { $('sg').innerHTML = ''; return each(v.split(/[,;]/).map(x => x.trim()).filter(Boolean), x => { const t = S.tools.find(y => !y.hid && y.n.toLowerCase() === x.toLowerCase()); return put('tools', t ? { ...t, take: true, packed: false } : { id: nid(), n: x.charAt(0).toUpperCase() + x.slice(1), g: 'Дописане', my: true, once: true, take: true, packed: false, o: Date.now() + ord++ }); }); }
+ if (k === 'tool') return put('tools', { id: nid(), n: v.charAt(0).toUpperCase() + v.slice(1), g: f.dataset.g || 'Дописане', my: true, take: false, packed: false, o });
+ if (k === 'note') { const x = O(S.sub); return put('obj', { ...x, note: [x.note, v].filter(Boolean).join('\n') }); }
  return put('tasks', { id: nid(), t: v, c: f.dataset.c, done: false, tom: false, at: '', o });
 }
 document.addEventListener('submit', async e => {
  const f = e.target; if (f.id === 'lf') return; e.preventDefault();
  if (f.classList.contains('add')) { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; i.focus(); add(f, v); }
- else if (f.id === 'wf') { const x = Object.fromEntries(new FormData(f)), h = val(x.h); if (!h) return toast('Скільки годин?'); f.reset(); document.activeElement.blur(); put('work', { id: nid(), who: S.me.name, place: x.place.trim(), date: x.date, h, note: x.note.trim() }); toast('Записано'); }
+ else if (f.id === 'wf') { const x = Object.fromEntries(new FormData(f)), h = val(x.h); if (!h) return toast('Скільки годин?'); f.reset(); document.activeElement.blur(); S.wa = ''; put('work', { id: nid(), who: f.dataset.who, place: x.place.trim(), date: x.date, h }); toast('Записано'); }
  else if (f.id === 'uf') { const x = Object.fromEntries(new FormData(f)); try { await api('POST', '/api/users', x); f.reset(); S.users = await api('GET', '/api/users'); toast('Додано'); render(); } catch (er) { toast(er.s === 409 ? 'Таке імʼя або код вже є, вибери інше' : 'Не вийшло, перевір код'); } }
 });
+/* ---------- провести вліво і перетягнути ---------- */
+let sw = null, dg = null, skip = 0;
+const shut = x => document.querySelectorAll('.sw.op').forEach(e => { if (e !== x) { e.classList.remove('op'); e.lastElementChild.style.transform = ''; } });
+document.addEventListener('pointerdown', e => {
+ if (e.target.closest('[data-drag]')) { dg = e.target.closest('.sw'); busy++; dg.classList.add('dg'); e.preventDefault(); return; }
+ const c = e.target.closest('.swc'); shut(e.target.closest('.sw')); if (!c || e.target.closest('input,textarea')) return;
+ sw = { c, b: c.parentNode, x: e.clientX, y: e.clientY, from: c.parentNode.classList.contains('op') ? -120 : 0, on: false, dx: 0 };
+});
+document.addEventListener('pointermove', e => {
+ if (dg) {
+  const over = document.elementFromPoint(innerWidth / 2, e.clientY)?.closest('.tg .sw, .tg, .hh');
+  if (over?.matches('.sw') && over !== dg) { const r = over.getBoundingClientRect(); e.clientY < r.top + r.height / 2 ? over.before(dg) : over.after(dg); }
+  else if (over?.matches('.hh') && over.nextElementSibling?.closest('.tg')) over.nextElementSibling.prepend(dg);
+  if (e.clientY < 130) scrollBy(0, -12); else if (e.clientY > innerHeight - 130) scrollBy(0, 12);
+  return;
+ }
+ if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+ if (!sw.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (sw = null); if (Math.abs(dx) < 10) return; sw.on = true; busy++; sw.c.style.transition = 'none'; }
+ sw.dx = Math.min(0, sw.from + dx); sw.c.style.transform = `translateX(${sw.dx}px)`;
+});
+function dropD() {
+ if (dg) {
+  const t = L(dg.dataset.tid), g = dg.parentNode.dataset.g, a = L(dg.previousElementSibling?.dataset.tid), z = L(dg.nextElementSibling?.dataset.tid); dg.classList.remove('dg'); dg = null; busy--;
+  const o = a && z ? (by(a, z) ? ((a.o || 0) + (z.o || 0)) / 2 : a.o) : a ? (a.o || 0) + 1 : z ? (z.o || 0) - 1 : 0; if (g !== t.g || o !== t.o) put('tools', { ...t, g, o }); return;
+ }
+ if (!sw) return; const { c, b, on, dx } = sw; sw = null; if (!on) return; busy--; skip = Date.now(); c.style.transition = '';
+ if (dx < -b.clientWidth * .55) return b.firstElementChild.click();
+ const op = dx < -50; b.classList.toggle('op', op); c.style.transform = op ? 'translateX(-120px)' : '';
+}
+document.addEventListener('pointerup', dropD); document.addEventListener('pointercancel', dropD);
+document.addEventListener('click', e => { if (Date.now() - skip < 350 && e.isTrusted && !e.target.closest('.swx')) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.body.insertAdjacentHTML('afterbegin', DEFS);
 start();
