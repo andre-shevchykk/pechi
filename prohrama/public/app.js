@@ -1,5 +1,5 @@
 import { SHP, TXT } from './texts.js';
-import { pic, guess, DEFS } from './pics.js';
+import { pic, guess } from './pics.js';
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const PHONE = '067 801 48 80', WHO = 'Пічник Анатолій', RATE = 45, KM = 10;
 
@@ -39,10 +39,10 @@ const I = {
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[k]}</svg>`;
 const PAGES = { zavtra: 'План', proekt: 'Проєкт', instr: 'Інструменти', foto: 'Наші роботи', obj: 'Обʼєкти', spravy: 'Справи', idei: 'Ідеї', cyfry: 'Цифри', shp: 'Шпаргалка', vidp: 'Готові відповіді', prac: 'Працівник' };
 const NAV = ['zavtra', 'proekt', 'instr', 'foto'];
-const MENU = { admin: ['obj', 'spravy', 'idei', 'cyfry', 'shp', 'vidp', 'prac'], boss: ['obj', 'shp', 'vidp'], work: ['prac', 'shp', 'vidp'] };
+const MENU = { admin: ['obj', 'spravy', 'idei', 'cyfry', 'shp', 'vidp', 'prac'], work: ['prac', 'shp', 'vidp'] };
 
 const S = { me: null, tab: 'zavtra', sub: '', open: '', edit: '', q: '', tasks: [], tools: [...BASE], posts: [], obj: [], texts: [], cfg: [], work: [], pay: [], ot: 'done', norev: false, ed: false, cat: 'Купити', ct: 'all', more: false, ta: '', wa: '', stats: null, users: [], built: -1, ph: [0, 1], idea: '', items: null, calc: {} };
-const role = () => S.me?.role || 'work', admin = () => role() === 'admin';
+const role = () => S.me?.role || 'work', admin = () => role() !== 'work';
 
 /* ---------- дрібниці ---------- */
 const say = t => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
@@ -298,7 +298,7 @@ const swr = (attr, id, body, more = '') => `<div class="sw" ${more}><button clas
 const cut = s => { const t = String(s || '').replace(/\([^)]*\)?/g, '').replace(/\s+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const opic = o => { const g = o.pj ? o.pj.sel : guess(o.n); return g ? pic(g) : `<i>${svg('proekt')}</i>`; };
 const sub1 = o => [o.who, o.adr].filter(x => x && x !== oname(o)).join(', ');
-const plrow = o => `<button class="pl" data-oo="${esc(o.id)}"><span class="pp">${(o.ph || [])[0] ? `<img src="${esc(fsrc(o.ph[0], 1))}" alt="" loading="lazy">` : opic(o)}</span><span class="pt"><b>${esc(cut(oname(o)))}</b>${sub1(o) ? `<span>${esc(sub1(o))}</span>` : ''}${o.note ? `<em>${esc(o.note)}</em>` : ''}</span></button>`;
+const plrow = o => `<button class="pl sm" data-oo="${esc(o.id)}"><span class="pt"><b>${esc(cut(oname(o)))}</b>${sub1(o) || o.note ? `<span>${esc([sub1(o), o.note].filter(Boolean).join(' · ').replace(/\s+/g, ' '))}</span>` : ''}</span><i aria-hidden="true">›</i></button>`;
 const plans = () => S.obj.filter(o => o.st !== 'done').sort(by);
 function sugg(v) {
  const w = v.split(/[,;]/).pop().trim().toLowerCase(); if (w.length < 2) return '';
@@ -552,7 +552,7 @@ function render() {
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
 function go(t) { S.tab = t; S.sub = ''; S.ed = false; S.open = S.edit = S.ta = S.wa = ''; if (t === 'proekt') { p.step = 1; p.var = false; p.oid = ''; } render(); scrollTo(0, 0); }
 function drawer(o) {
- if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[role()].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}${role() === 'work' ? '' : `<a class="gr" href="/grubka/?z=1">${svg('proekt')}Грубка 3D</a>`}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
+ if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}${role() === 'work' ? '' : `<a class="gr" href="/grubka/?z=1">${svg('proekt')}Грубка 3D</a>`}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
@@ -723,6 +723,5 @@ function dropD() {
 }
 document.addEventListener('pointerup', dropD); document.addEventListener('pointercancel', dropD);
 document.addEventListener('click', e => { if (Date.now() - skip < 350 && e.isTrusted && !e.target.closest('.swx')) { e.stopPropagation(); e.preventDefault(); } }, true);
-document.body.insertAdjacentHTML('afterbegin', DEFS);
 start();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

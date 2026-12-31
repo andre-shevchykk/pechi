@@ -18,11 +18,13 @@ const PART = {
  vst: { w: 68, d: x => r(x + 15, 2, 38, 38, '#f4efea', 1, 'stroke="#b9aea6"') + [10, 14, 18].map(y => r(x + 24, y, 20, 1.8, '#8d837b')).join('') + r(x, 38, 68, 58, '#fbf8f5', 1, 'stroke="#b9aea6"') + r(x + 63, 38, 5, 58, '#000', 0, 'opacity=".07"') + r(x - 3, 35, 74, 5, '#8a5a3a') + r(x + 9, 45, 50, 32, '#2b2320', 2) + r(x + 12, 48, 44, 26, '#120d0b', 1) + fire(x + 24, 73.5, .75) + fire(x + 35, 73.5, 1) + fire(x + 45, 73.5, .7) + r(x + 11, 82, 46, 14, '#241a16', 1) + logs(x + 17, 92, 6) },
 };
 const ORD = ['kop', 'su', 'bbq', 'pich', 'pl', 'st', 'hr', 'kg', 'vst'];
+// самі лінії, без кольору: біла заливка ховає те, що позаду
+const line = t => t.replace(/<(rect|path)[^>]*fill="#000"[^>]*\/>/g, '').replace(/ stroke(-width)?="(?!none)[^"]*"/g, '').replace(/ fill="(?!none)[^"]*"/g, '');
 export function pic(sel, cls = 'pic') {
  const a = ORD.filter(k => sel.includes(k)); let x = 6, s = '';
- if (!a.length) return `<svg class="${cls}" viewBox="0 0 110 100" aria-hidden="true"><path d="M44 12c-7-3 2-6-4-10M52 10c-6-3 3-5-2-9" stroke="#b9aea6" stroke-width="2.5" fill="none" stroke-linecap="round"/>${br(38, 16, 24, 62)}${r(34, 14, 32, 5, '#8f4429')}<path d="M4 96l46-40 56 40z" fill="#6d5a50"/><path d="M4 96l46-40 56 40M18 84h74M32 72h42" stroke="#4d3e36" stroke-width="1.5" fill="none"/>${br(38, 16, 24, 50)}</svg>`;
- for (const k of a) { s += PART[k].d(x); x += PART[k].w + 3; }
- return `<svg class="${cls}" viewBox="0 0 ${x + 3} 100" aria-hidden="true"><ellipse cx="${(x + 3) / 2}" cy="96.5" rx="${x / 2}" ry="3" fill="#000" opacity=".1"/>${s}</svg>`;
+ if (a.length) for (const k of a) { s += PART[k].d(x); x += PART[k].w + 3; }
+ else { x = 107; s = `<path d="M44 12c-7-3 2-6-4-10M52 10c-6-3 3-5-2-9" fill="none"/>${br(38, 16, 24, 62)}${r(34, 14, 32, 5, '')}<path d="M4 96l46-40 56 40z"/>${br(38, 16, 24, 50)}`; }
+ return `<svg class="${cls}" viewBox="0 -1 ${x + 3} 100" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${line(s)}</svg>`;
 }
 // з назви обʼєкта вгадуємо малюнок
 export function guess(n) {
@@ -37,4 +39,3 @@ export function guess(n) {
  if (/груб/.test(t) && (!o.includes('kg') || /\+\s*груб/.test(t))) o.push('hr');
  return o.length ? o : /комин|димар|димохід/.test(t) ? [] : null;
 }
-export const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="bk" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#e6c4ae"/><rect x=".4" y=".4" width="11.2" height="3.3" fill="#c5603c"/><rect x="-5.6" y="4.4" width="11.2" height="3.3" fill="#b9552f"/><rect x="6.4" y="4.4" width="11.2" height="3.3" fill="#cb6b45"/></pattern><pattern id="bl" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#fff6e6"/><rect x=".4" y=".4" width="11.2" height="3.3" fill="#ecc78e"/><rect x="-5.6" y="4.4" width="11.2" height="3.3" fill="#e5bb7c"/><rect x="6.4" y="4.4" width="11.2" height="3.3" fill="#f0d09d"/></pattern></defs></svg>';
