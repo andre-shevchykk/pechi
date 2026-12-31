@@ -553,7 +553,7 @@ function render() {
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
 function go(t) { S.tab = t; S.sub = ''; S.ed = false; S.open = S.edit = S.ta = S.wa = ''; if (t === 'proekt') { p.step = 1; p.var = false; p.oid = ''; } render(); scrollTo(0, 0); }
 function drawer(o) {
- if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}<button data-out="1">${svg('out')}Вийти</button>`;
+ if (o) $('drw').innerHTML = `<button class="cl" data-close="1">✕ Закрити</button>${MENU[admin() ? 'admin' : 'work'].map(k => `<button data-nav="${k}" aria-current="${S.tab === k}">${svg(k)}${k === 'prac' && !admin() ? 'Мої години' : PAGES[k]}</button>`).join('')}<p>Наші сторінки</p>${LINKS.map(([n, u, i], j) => `<div class="lk"><div>${svg(i)}${n}</div><div class="two"><a href="${u}" target="_blank" rel="noopener">Подивитись</a><button data-ls="${j}">Переслати</button></div></div>`).join('')}${role() === 'admin' ? `<details class="box bc"><summary>Змінити код тата</summary><form id="bf" autocomplete="off"><label class="f">Новий код, від 6 знаків<input name="code" minlength="6" maxlength="64" required autocapitalize="none"></label><button class="btn y wide">Зберегти</button></form><p class="hint">Запиши його: потім програма код не покаже. Тато має увійти знову з новим кодом.</p></details>` : ''}<button data-out="1">${svg('out')}Вийти</button>`;
  $('dr').hidden = !o; if (o) $('drw').firstChild.focus(); else $('burger').focus({ preventScroll: true });
 }
 const sure = (e, t) => { if (e.dataset.sure) return true; e.dataset.sure = 1; e.textContent = t; setTimeout(() => { if (e.isConnected) render(); }, 4000); return false; };
@@ -691,6 +691,7 @@ document.addEventListener('submit', async e => {
  const f = e.target; if (f.id === 'lf') return; e.preventDefault();
  if (f.classList.contains('add')) { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; i.focus(); add(f, v); }
  else if (f.id === 'wf') { const x = Object.fromEntries(new FormData(f)), h = val(x.h); if (!h) return toast('Скільки годин?'); f.reset(); document.activeElement.blur(); S.wa = ''; put('work', { id: nid(), who: f.dataset.who, place: x.place.trim(), date: x.date, h }); toast('Записано'); }
+ else if (f.id === 'bf') { try { await api('PUT', '/api/boss', { code: f.code.value.trim() }); drawer(false); toast('Код тата змінено'); } catch (er) { toast(er.s === 409 ? 'Такий код уже має хтось інший' : er.s === 400 ? 'Код має бути від 6 знаків' : 'Не вийшло. Перевір інтернет'); } }
  else if (f.id === 'uf') { const x = Object.fromEntries(new FormData(f)); try { await api('POST', '/api/users', x); f.reset(); S.users = await api('GET', '/api/users'); toast('Додано'); render(); } catch (er) { toast(er.s === 409 ? 'Таке імʼя або код вже є, вибери інше' : 'Не вийшло, перевір код'); } }
 });
 /* ---------- провести вліво і перетягнути ---------- */

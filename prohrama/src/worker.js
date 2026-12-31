@@ -79,6 +79,19 @@ function forWorker(col, d, id, name) {
   if (col === 'work' || col === 'pay') return d.who === name ? d : null;
   return null;
 }
+// новий код для тата ставить лише Andre; старі входи тата закриваються
+async function bossCode(req, db) {
+  const code = String((await body(req))?.code ?? '').trim();
+  if (code.length < 6 || code.length > 64) return json({ error: 'code' }, 400);
+  const { results } = await db.prepare("SELECT * FROM users WHERE role<>'boss'").all();
+  for (const u of results) if (same(await kdf(code, u.salt), u.hash)) return json({ error: 'busy' }, 409);
+  const salt = rnd(16);
+  await db.batch([
+    db.prepare("UPDATE users SET salt=?, hash=? WHERE role='boss'").bind(salt, await kdf(code, salt)),
+    db.prepare("DELETE FROM sessions WHERE name IN (SELECT name FROM users WHERE role='boss')"),
+  ]);
+  return json({ ok: 1 });
+}
 async function users(req, db, m) {
   if (m === 'GET') return json((await db.prepare("SELECT name FROM users WHERE role='work' ORDER BY name").all()).results);
   const v = await body(req), name = String(v?.name ?? '').trim();
@@ -220,6 +233,7 @@ export default {
         await db.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha(t[1])).run();
         return json({ ok: 1 }, 200, { 'Set-Cookie': 's=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
       }
+      if (p === '/api/boss' && m === 'PUT') return who.role === 'admin' ? await bossCode(req, db) : json({ error: 'role' }, 403);
       if (p === '/api/users') return admin ? await users(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/ideas' && m === 'POST') return wk ? json({ error: 'role' }, 403) : await ideas(req, env, db);
       if (p === '/api/site') return admin ? await siteApi(req, db, m) : json({ error: 'role' }, 403);
