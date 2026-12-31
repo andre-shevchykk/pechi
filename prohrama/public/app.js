@@ -270,7 +270,7 @@ const pjSum = pj => { const keep = { ...p }; Object.assign(p, { sel: pj.sel, m: 
 const inp = (l, attr, v, more = '') => `<label class="f">${l}<input ${attr} value="${esc(v)}" ${more}></label>`;
 function vProekt() {
  const po = p.oid && O(p.oid);
- if (p.step === 1) return `${po ? `<p class="hint">Проєкт для: <b>${esc(oname(po))}</b></p>` : ''}<div class="tiles">${(p.var ? BBQ : MAIN).map((o, i) => `<button data-${p.var ? 'bq' : 'main'}="${i}">${pic(o[1])}${o[0]}</button>`).join('')}</div>`;
+ if (p.step === 1) return `${po ? `<p class="hint">Проєкт для: <b>${esc(oname(po))}</b></p>` : ''}${role() === 'work' || p.var ? '' : `<a class="g3b" ${po ? `data-g3="${esc(po.id)}"` : ''} href="/grubka/?z=1${po ? '&o=' + esc(po.id) : ''}">${pic(['hr'])}<span><b>Грубка 3D</b>ряди, цегла, клей, дим</span></a>`}<div class="tiles">${(p.var ? BBQ : MAIN).map((o, i) => `<button data-${p.var ? 'bq' : 'main'}="${i}">${pic(o[1])}${o[0]}</button>`).join('')}</div>`;
  if (p.step === 3) {
   if (p.mode === 't') return `<p class="hint">Перевір і за потреби зміни. Потім натисни «Відправити».</p><div id="pv"><textarea id="pvt" aria-label="Текст">${esc(p.txt)}</textarea></div>`;
   return `<p class="hint">Ось що отримають люди.</p>${p.mode === 'k' ? `<div class="two">${inp('Робота, грн', 'data-kf="kw" inputmode="numeric"', p.kw)}${inp('Матеріали, грн', 'data-kf="kmt" inputmode="numeric"', p.kmt)}${inp('Дорога, грн', 'data-kf="krd" inputmode="numeric"', p.krd)}</div>` : ''}<div id="pv"><img id="pvi" alt="Картинка для відправки"${p.url && p.blob ? ` src="${p.url}"` : ''}></div>`;
