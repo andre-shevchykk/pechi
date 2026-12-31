@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Грубка 3D</title>
+<meta name="claude:search" content="3D-модель цегляної грубки по рядах із підрахунком цегли, розчину та фурнітури. Модель можна крутити пальцем, складати ряд за рядом і бачити рух диму.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="grubka.css">
+</head>
+<body>
+<header><h1>Грубка 3D</h1><span>чорновий приклад</span></header>
+<main>
+<p class="warn">Це <b>типовий приклад, не порядовка тата</b>. За ним не класти, доки тато не перевірить розміри й канали.</p>
+<div id="view"><div id="legend"><i style="--c:#b5482c"></i>червона <i style="--c:#d9b36c"></i>вогнетривка <i style="--c:#3b3b3e"></i>залізо</div></div>
+<div class="tools">
+<button id="cut" aria-pressed="false">Розріз</button>
+<button id="smoke" aria-pressed="false">Дим</button>
+<button id="play">▶ Скласти по рядах</button>
+</div>
+<label class="sl">Ряд <b id="rowN"></b><input type="range" id="row" min="1"></label>
+<section><h2>Ряд зверху</h2><p class="hint" id="rowInfo"></p><div id="plan"></div><p class="hint">Низ схеми = перед грубки (дверцята).</p></section>
+<section><h2>Розміри</h2>
+<label class="sl">Висота <b id="hN"></b><input type="range" id="h" min="23" max="33" value="27"></label>
+<label class="sl">Комин <b id="mN"></b><input type="range" id="m" min="0" max="10" value="5"></label>
+<p class="hint">Комин у 3D не намальований, рахується по метрах з таблиці (65 цеглин на 1 м).</p></section>
+<section><h2>Матеріали</h2><table id="mat"></table><p id="sum"></p><p class="hint" id="detail"></p>
+<button id="copy" class="go">Скопіювати список</button></section>
+<section><h2>Припущення</h2><ul class="hint">
+<li>План 1020×510 мм (4×2 цеглини), стінки в півцеглини, шов 5 мм, ряд 70 мм.</li>
+<li>Канали: один підйомний і один опускний, далі вихід ззаду в комин.</li>
+<li>Топка приблизно 38×26 см, висота 56 см. Уся середина з вогнетривкої, низ і верх з червоної.</li>
+<li>Мертель, цемент, пісок і фурнітура взяті з норм «Груба» з нашої таблиці, піддувальні дверцята додані з моделі.</li>
+</ul></section>
+<section class="safe"><h2>Безпека</h2><ul>
+<li>Грубка важить понад тонну: потрібен окремий фундамент.</li>
+<li>Перед топковими дверцятами металевий лист 70×50 см.</li>
+<li>Від верху грубки до горючої стелі щонайменше 35 см, біля проходу комина через стелю розділка 38–50 см. Звірити з ДБН В.2.5-67.</li>
+<li>Шибер не закривати, поки є жар: чадний газ. У ньому лишати отвір і ставити датчик CO.</li>
+</ul></section>
+</main>
+<div id="toast" role="status"></div>
+<script src="three.min.js"></script>
+<script src="grubka.js"></script>
+</body></html>
