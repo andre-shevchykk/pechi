@@ -43,3 +43,4 @@ textarea{width:100%;font:18px/1.45 -apple-system,system-ui,sans-serif;border:2px
 #toast{bottom:100px!important}
 #foot .nav{height:60px}#foot .nav div{min-width:0}#foot .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#foot .nav button{height:60px}
 .wide{grid-column:1/-1}.n{padding:12px 0;border-bottom:1px solid var(--line)}.n div{display:grid;grid-template-columns:58px 1fr;gap:8px;margin-top:6px;font-size:17px}.n em{font:700 14px system-ui,sans-serif;background:var(--fire);border-radius:8px;padding:4px 0;text-align:center;align-self:start}.n .d{background:#e3e8ee}.g td{padding:20px 0 6px;font-size:20px;font-weight:800;text-align:left!important}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#noG{position:absolute;right:8px;top:8px;min-height:46px;font-size:16px;background:var(--fire);border-color:transparent;box-shadow:0 1px 4px #0003}
