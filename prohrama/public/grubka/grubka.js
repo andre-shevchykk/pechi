@@ -2,7 +2,7 @@
 (()=>{
 const {build,count,weak,B,E,CY1}=Grubka,$=s=>document.getElementById(s);
 const VIDEO='https://www.youtube.com/watch?v=npYafPAM3C0&t=';
-const o={L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,glueH:2,skin:'no',wall:'',done:false};
+const o={L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,glueH:2,skin:'no',wall:'',hideG:false,done:false};
 const autoPairs=()=>o.L<900?3:o.L<1150?4:5; // 1100 і 1150 як на двох татових грубках
 try{const s=JSON.parse(localStorage.getItem('grubka3')||'{}');for(const k in o)if(typeof s[k]===typeof o[k])o[k]=s[k]}catch{}
 if(o.damp==='side')o.damp='left';if(!['both','left','right'].includes(o.clean))o.clean='both';
@@ -68,7 +68,7 @@ function draw3d(){
     R.iron.forEach(iron);
     if(ri>=row-2)for(const [a,b,c,d] of R.wire)cube(Math.min(a,c)-2,Math.min(b,d)-2,R.z+121,Math.abs(c-a)+4,Math.abs(d-b)+4,5,'#8d9299');
   });
-  if(!heat&&row===m.rows.length){
+  if(!heat&&!o.hideG&&row===m.rows.length){
     if(m.skin)coat(0,0,m.L,B,0,m.H,.72,free());
     if(o.glue&&m.brick){const [hx,hy]=chHalf();coat(m.cx-hx,m.cy-hy,2*hx,2*hy,m.H+12,m.top,.45,freeC())}}
   if(showWeak)for(const w of weak(m)){if(w.r>row)continue;const s=w.ax==='x'?[w.pos-12,w.at?B:-14,24,14]:[w.at?m.L:-14,w.pos-12,14,24];cube(s[0],s[1],w.z-90,s[2],s[3],180,'#ff1e00')}
@@ -220,12 +220,12 @@ function norms(){
 const shots={};
 function snap(over,mode){ // маленька картинка варіанта, намальована тією самою моделлю
   const key=JSON.stringify([{...o,pipe:0},over,mode]);if(shots[key])return shots[key];
-  const h0=heat;heat=false;const keep=[m,row,cut,smoke,showWeak,cam.position.clone(),ctl.target.clone(),cam.aspect];
+  const h0=heat,g0=o.hideG;heat=false;if(over.skin)o.hideG=false;const keep=[m,row,cut,smoke,showWeak,cam.position.clone(),ctl.target.clone(),cam.aspect];
   m=build({...o,...over});row=m.rows.length;cut=mode==='cut';smoke=cut;showWeak=false;
   cam.aspect=.8;cam.updateProjectionMatrix();ren.setPixelRatio(1);ren.setSize(240,300);draw3d();
   if(mode==='door'){cam.position.set(-420,620,m.L/2+1150);cam.lookAt(0,330,m.L/2)}else{view();if(mode==='R')cam.position.x*=-1;cam.lookAt(ctl.target)}
   ren.render(scene,cam);const url=ren.domElement.toDataURL('image/jpeg',.8);
-  [m,row,cut,smoke,showWeak]=keep;heat=h0;cam.position.copy(keep[5]);ctl.target.copy(keep[6]);cam.aspect=keep[7];ren.setPixelRatio(Math.min(devicePixelRatio,2));fit();draw3d();ctl.update();
+  [m,row,cut,smoke,showWeak]=keep;heat=h0;o.hideG=g0;cam.position.copy(keep[5]);ctl.target.copy(keep[6]);cam.aspect=keep[7];ren.setPixelRatio(Math.min(devicePixelRatio,2));fit();draw3d();ctl.update();
   return shots[key]=url;
 }
 const at=()=>[m.cx,m.cy];
@@ -246,7 +246,7 @@ const Q=[
         o.cx=cur[0]<320?0:Math.round(cur[0]/10)*10>=o.L-175?o.L-163:Math.round(cur[0]/10)*10;o.cy=Math.abs(cur[1]-B/2)<25?255:Math.round(cur[1]);if(!outOk(o.damp))o.damp=o.cx>=o.L-230?'back':'left';ch()};
       for(const b of $('a').querySelectorAll('[data-c]'))b.onclick=()=>{o.chim=b.dataset.c;ch()};
       if($('gh'))$('gh').oninput=e=>{o.glueH=+e.target.value;e.target.parentNode.querySelector('b').textContent=mt(gh());calc()};
-      for(const b of $('a').querySelectorAll('[data-g]'))b.onclick=()=>{o.glue=!!b.dataset.g;ch()};
+      for(const b of $('a').querySelectorAll('[data-g]'))b.onclick=()=>{o.glue=!!b.dataset.g;o.hideG=false;ch()};
       for(const b of $('a').querySelectorAll('[data-d]'))b.onclick=()=>{o.damp=b.dataset.d;ch()}}},
   {t:'Де чистити канали?',k:'clean',mode:v=>v==='right'?'R':'side',hint:()=>`Дверці стоять там, де лягає сажа: на дні каналів${o.cx?' і в лежачому каналі зверху':''}. З топки сажа вигоряє сама.`,opt:[['left','Зліва','другий канал дістанеш через отвір усередині'],['right','Справа','другий канал дістанеш через отвір усередині'],['both','З обох боків','найлегше чистити']]},
   {t:'Скільки каналів?',k:'pairs',mode:'cut',opt:[[3,'6 каналів','2 вгору, 2 вниз, 2 в комин'],[4,'8 каналів','4 вгору, 2 широкі вниз, 2 в комин'],[5,'10 каналів','4 вгору, 4 вниз, 2 в комин']],
@@ -260,7 +260,7 @@ function ask(){
   const c=Q[q];$('q').textContent=c.t;$('stp').textContent=`Крок ${q+1} з ${Q.length}`;$('dots').innerHTML=Q.map((_,i)=>`<i class="${i<=q?'on':''}"></i>`).join('');
   if(c.html){$('a').innerHTML=c.html();c.on()}
   else{$('a').innerHTML=(c.hint?`<p class="hint">${c.hint()}</p>`:'')+'<div class="cards">'+c.opt.map(([v,t,d,b])=>{const off=c.off&&c.off(v),rec=b||(c.rec&&c.rec()===v?'Радимо':'');return `<button class="card" data-v="${v}" aria-pressed="${o[c.k]===v}" ${off?'disabled':''}>${off?'':`<img alt="" src="${snap({[c.k]:v},typeof c.mode==='function'?c.mode(v):c.mode)}">`}${rec&&!off?`<em>${rec}</em>`:''}<span>${t}</span><small>${off?`від ${v===5?100:90} см довжини`:d}</small></button>`}).join('')+'</div>'+(c.more?c.more():'');if(c.on)c.on();
-    for(const b of $('a').querySelectorAll('.card'))b.onclick=()=>{if(c.k==='pairs'){o.pairs=+b.dataset.v;o.auto=o.pairs===autoPairs()}else o[c.k]=b.dataset.v;ch()}}
+    for(const b of $('a').querySelectorAll('.card'))b.onclick=()=>{if(c.k==='pairs'){o.pairs=+b.dataset.v;o.auto=o.pairs===autoPairs()}else o[c.k]=b.dataset.v;if(c.k==='skin')o.hideG=false;ch()}}
   $('qb').disabled=q===0;$('qn').textContent=q===Q.length-1?'Готово ›':'Далі ›';
 }
 function ch(slide){ // щось змінили
@@ -270,8 +270,9 @@ function ch(slide){ // щось змінили
 $('qb').onclick=()=>{q--;ask();scrollTo(0,0)};$('qn').onclick=()=>{scrollTo(0,0);if(q<Q.length-1){q++;ask()}else{o.done=true;go2('mat')}};
 
 /* ---------- керування ---------- */
+const glueB=()=>{const b=$('noG');b.hidden=!(m.skin||m.brick&&o.glue)||heat||row<m.rows.length;b.textContent=o.hideG?'Показати клей':'Сховати клей'};
 const head=()=>{$('size').textContent=`51×${cm(o.L)}×${cm(m.H)} см`};
-function show(){$('row').max=m.rows.length;$('row').value=row;$('prev').disabled=row<=1;$('next').disabled=row>=m.rows.length;draw3d();plan()}
+function show(){glueB();$('row').max=m.rows.length;$('row').value=row;$('prev').disabled=row<=1;$('next').disabled=row>=m.rows.length;draw3d();plan()}
 const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='▶ Показати всі'};
 const go=r=>{stop();row=Math.max(1,Math.min(m.rows.length,r));show()};
 function go2(t){stop();tab=t;$('tabs').hidden=!o.done;$('footP').hidden=t!=='pick';$('footR').hidden=t!=='rows';$('foot').hidden=t!=='pick'&&t!=='rows';for(const b of $('tabs').children){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$('t-'+b.dataset.t).hidden=!on}
@@ -283,8 +284,10 @@ $('pipe').oninput=e=>{o.pipe=+e.target.value;calc()};
 $('cut').onclick=()=>{cut=!cut;sync()};
 $('heat').onclick=()=>{heat=!heat;if(heat){smoke=showWeak=false;stop();row=m.rows.length}sync()};
 ctl.addEventListener('start',()=>$('turn').hidden=true);
+// сховати клей лише в 3D, у матеріалах він лишається
+$('noG').onclick=()=>{o.hideG=!o.hideG;sync();if(tab==='pick')ask();toast(o.hideG?'Клей сховано. У матеріалах він лишився':'Клей видно')};
 $('smoke').onclick=()=>{smoke=!smoke;heat=false;if(smoke){stop();row=m.rows.length}sync()};
-function sync(){$('cut').setAttribute('aria-pressed',cut);$('smoke').setAttribute('aria-pressed',smoke);$('heat').setAttribute('aria-pressed',heat);$('heatL').hidden=!heat;$('fuel').hidden=!smoke;for(const b of $('fuel').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.f===o.fuel);$('fuelN').textContent=o.fuel==='coal'&&!m.brick?'Сендвіч-труба не для вугілля (ДБН). Для вугілля димар із цегли.':'Температури приблизні: залежить від дров, тяги й того, як довго палиш.';show();view()}
+function sync(){glueB();$('cut').setAttribute('aria-pressed',cut);$('smoke').setAttribute('aria-pressed',smoke);$('heat').setAttribute('aria-pressed',heat);$('heatL').hidden=!heat;$('fuel').hidden=!smoke;for(const b of $('fuel').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.f===o.fuel);$('fuelN').textContent=o.fuel==='coal'&&!m.brick?'Сендвіч-труба не для вугілля (ДБН). Для вугілля димар із цегли.':'Температури приблизні: залежить від дров, тяги й того, як довго палиш.';show();view()}
 $('play').onclick=()=>{
   if(timer)return stop();if(row>=m.rows.length)row=0;$('play').textContent='⏸ Пауза';
   const step=()=>{row++;show();if(row>=m.rows.length)stop()};step();timer=setInterval(step,900);
