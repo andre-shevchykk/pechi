@@ -173,12 +173,14 @@ async function csv(url, db, admin) {
   if (!admin && (!real || !same(k, real.v))) return new Response('', { status: 404 });
   const { results } = await db.prepare("SELECT data FROM docs WHERE col='obj'").all();
   const q = v => { const s = String(v ?? ''); return '"' + (/^[=+@-]/.test(s) ? ' ' + s : s).replace(/"/g, '""') + '"'; };
-  const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (b.date || '9').localeCompare(a.date || '9'));
+  const rows = results.map(r => JSON.parse(r.data)).sort((a, b) => (a.st !== 'done') - (b.st !== 'done') || (b.date || '').localeCompare(a.date || ''));
   // колонки в тому ж порядку, що в таблиці «база клієнтів»
   const head = ['обʼєкт', 'номер, імʼя', 'адрес', 'ціна', 'дата', 'коментар, дні', 'фото', 'фото', 'пішло матеріалів', 'відгук'];
   const nm = { v: 'вогнетривка', c: 'червона', m: 'мертель', z: 'цемент', k: 'клей', u: 'кутник' }, pic = x => x ? `${url.origin}/api/foto/${x}-s${admin ? '' : '?k=' + k}` : '';
   const sp = o => [o.siz && 'розмір ' + o.siz, ...Object.keys(nm).filter(x => o.sp?.[x]).map(x => `${nm[x]} ${o.sp[x]}`), o.mat && `матеріали ${o.mat} грн`, o.road && `дорога ${o.road} грн`].filter(Boolean).join('\n');
-  const row = o => [o.n, [o.who, o.tel].filter(Boolean).join(' '), o.adr, o.price, o.date ? o.date.split('-').reverse().join('.') + ' р.' : o.st === 'done' ? '' : 'заплановано', [o.days && 'днів: ' + o.days, o.note].filter(Boolean).join('\n'), pic(o.ph?.[0]), pic(o.ph?.[1]), sp(o), o.rev];
+  // Google сам робить із «21 вересня» дату, а з 0981112233 число без нуля: лишаємо текстом
+  const txt = v => /^\d[\d\s.,/:-]*$|^\d{1,2}\s+\p{L}+$/u.test(String(v ?? '')) ? v + '\u200b' : v, tel = v => String(v ?? '').replace(/^(0\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
+  const row = o => [o.n, [o.who, tel(o.tel)].filter(Boolean).join(' '), o.adr, o.price, o.st !== 'done' ? 'заплановано' : o.date ? o.date.split('-').reverse().join('.') + ' р.' : '', txt([o.days && 'днів: ' + o.days, o.note].filter(Boolean).join('\n')), pic(o.ph?.[0]), pic(o.ph?.[1]), sp(o), o.rev];
   return new Response((admin ? '\ufeff' : '') + [head, ...rows.map(row)].map(r => r.map(q).join(',')).join('\r\n'), { headers: { ...HEAD, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="obiekty.csv"' } });
 }
 
