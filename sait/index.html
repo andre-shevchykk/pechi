@@ -178,6 +178,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 @keyframes mq{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.track{animation:none}}
 .emb{width:34px;height:34px;vertical-align:-5px;margin-right:10px;color:var(--fire)}
+.toast{position:fixed;left:14px;right:14px;bottom:90px;z-index:9;background:#fff;color:#1d1916;border-radius:12px;padding:14px 16px;font-weight:700;box-shadow:0 4px 20px #0007;display:none;text-align:center}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
 .duo .btn{padding:0 10px;min-height:56px}
 .duo .btn{min-height:50px;font-size:17px}
@@ -354,6 +355,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 
 <footer>Пічник Анатолій · пічник у Нововолинську, Волинська область · <a href="tel:+380678014880">067 801 48 80</a></footer>
 
+<div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar" id="endBar"></nav>
 <div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><video id="lbv" playsinline preload="none"></video><button class="s" id="lbs" type="button"></button><div class="pg" id="lbp"><i id="lbpi"></i></div><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div><a class="callb" id="lbcall" href="tel:+380678014880">Подзвонити майстру</a></div>
 </div>
@@ -386,6 +388,7 @@ endBar.innerHTML=['<a class="btn call" href="tel:+380678014880">'+I.call+'Под
 const chk=()=>endBar.classList.toggle('on',scrollY+innerHeight>=document.documentElement.scrollHeight-40);
 addEventListener('scroll',chk,{passive:true});chk();
 
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 const S=[
  ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',2],
  ['Каміни й каміногрубки','Вогонь за склом, на який приємно дивитися. Каміногрубка або камінна грубка з великою топкою, в якій за потреби можна ще й зварити їсти.',1],
@@ -476,6 +479,5 @@ new IntersectionObserver(e=>{on=e[0].isIntersecting;last=0},{threshold:.1}).obse
 function f(t){if(on&&t>hold){const dt=last?Math.min(t-last,60):0;pos+=dt*0.03;const h=r.scrollWidth/2;if(pos>=h)pos-=h;r.scrollLeft=pos}last=t;requestAnimationFrame(f)}
 requestAnimationFrame(f)})();
 </script>
-<script src="viber.js" defer></script>
 </body>
 </html>
