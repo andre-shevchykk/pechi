@@ -14,8 +14,10 @@ function run(a,b,first){
   return out;
 }
 function build(o){
-  const L=o.L,ne=o.edge,nt=o.tops||2,back=o.comin==='back',door=o.door,rows=[];
-  // зони каналів від комина: передня вгору в комин, широка вниз, далі задні вгору
+  /* cx, cy: середина комина. cx=0: спереду над дверцятами. Інакше останній канал лягає зверху й веде дим до комина */
+  const L=o.L,cy=Math.max(163,Math.min(B-163,o.cy||B/2)),shift=Math.abs(cy-B/2)>20,lay=!!o.cx,nt=o.tops||2,door=o.door,rows=[];
+  const ne=lay?Math.max(7,o.edge)-2:o.edge; // стоячі ряди каналів; ще 2 ряди займає лежачий канал
+  // зони каналів від дверцят: передня вгору, широка вниз, далі задні вгору
   const n=o.pairs,free=L-(n+1)*E,dir={3:[1,-1,1],4:[1,-1,1,1],5:[1,-1,-1,1,1]}[n];
   let w={4:[203,250,161,161],5:[1,1,1,1,1]}[n];
   if(n===3){const rear=Math.min(free*.4,220);w=[(free-rear)*.45,(free-rear)*.55,rear]}
@@ -23,8 +25,10 @@ function build(o){
   let p=E;const zones=w.map((k,i)=>{const z={a:p,b:p+free*k/sum,dir:dir[i]};p=z.b+E;return z});
   const parts=zones.slice(1).map((z,i)=>({a:zones[i].b,b:z.a,low:i===0||(dir[i]<0&&dir[i+1]<0),top:i!==0})); // low/top: де перегородку пропускаємо
   const up=dir.lastIndexOf(-1)+1,open=zones[up].a,first=12,last=11+ne;
-  const zOf=r=>r<=12?(r-1)*FL:r<=last+1?11*FL+(r-12)*ED:r<=last+nt+1?11*FL+ne*ED+(r-last-1)*FL:(11+nt)*FL+ne*ED+(r-last-nt-1)*ED;
-  const fire=r=>o.mat==='all'?true:r>=5&&r<=11;
+  const lastE=last+(lay?3:0),tot=lastE+nt+2,zs=[0,0]; // lastE: останній ряд на ребро перед перекриттям
+  for(let r=1;r<=tot;r++)zs[r+1]=zs[r]+(r>=first&&r<=last||lay&&(r===last+2||r===last+3)||r>lastE+nt?ED:FL);
+  const zOf=r=>zs[r];
+  const fire=r=>r>=5&&r<=(o.mat==='red'?11:lastE+nt); // основа червона, над шибером теж
   const row=r=>{const R={r,z:zOf(r),b:[],iron:[],wire:[],kind:'',todo:[],vid:null};rows.push(R);return R};
   const put=(R,x,y,dx,dy,dz,dzOff)=>R.b.push({x,y,z:R.z+(dzOff||0),dx,dy,dz,len:Math.max(dx,dy),cut:Math.max(dx,dy)<BL-1,fire:fire(R.r)});
   /* перебираємо довжину першої цеглини: шви не над швами, кожна цеглина має на чому лежати, менше різання */
@@ -61,7 +65,7 @@ function build(o){
   R=flat(3,true,grateEnd);R.todo=['Спереду лишаємо місце на попіл, ззаду закладаємо.',comb?'Постав дверцята, вирівняй їх і закріпи дротом.':'Постав дверцята піддувала, закріпи дротом.'];R.vid=69;
   R.iron.push(comb?{n:'door2',z0:R.z,z1:zOf(10)}:{n:'ash',z0:R.z,z1:zOf(5)});
   R=flat(4,true,grateEnd);R.todo=['Піднімаємо попільник, ззаду закладаємо.'];R.vid=180;
-  R=flat(5,comb,grateEnd);R.todo=[o.mat==='all'?'':'Звідси починаємо вогнетривку.','Низ топки. Поклади рушту, навколо зазор 5–10 мм.'];R.vid=223;
+  R=flat(5,comb,grateEnd);R.todo=['Звідси починаємо вогнетривку.','Низ топки. Поклади рушту, навколо зазор 5–10 мм.'];R.vid=223;
   if(!comb)R.iron.push({n:'angle',x0:10,x1:50,y0:70,y1:440,z0:R.z-6,z1:R.z});
   R.iron.push({n:'grate',x0:135,x1:grateEnd-5,y0:135,y1:375,z0:R.z+BH-22,z1:R.z+BH});
   for(let r=6;r<=9;r++){R=flat(r,!(door==='okremo'&&r===9),null);R.todo=[`Стінки топки, ряд ${r-5} з 4.`];R.vid=242;
@@ -70,30 +74,40 @@ function build(o){
     if(r===9)R.todo.push('Зачисти топку, потім сюди не долізеш.')}
   /* перекриття топки: цегла на ребро, ребро до ребра */
   R=row(10);R.kind='перекриття на ребро';R.vid=299;
-  R.todo=['Кутник над дверцятами, на нього передню стінку ложком.','Перекриваємо топку: цегла на ребро, ребро до ребра. Половина цеглини лежить на стінці, половина висить, стик посередині.','Не навантажуй, доки не притисне наступний ряд і не схопиться розчин.',(back?'Спереду':'Ззаду')+' лишаємо отвір, звідти дим піде в канали.'];
+  R.todo=['Кутник над дверцятами, на нього передню стінку ложком.','Перекриваємо топку: цегла на ребро, ребро до ребра. Половина цеглини лежить на стінці, половина висить, стик посередині.','Не навантажуй, доки не притисне наступний ряд і не схопиться розчин.','Ззаду лишаємо отвір, звідти дим піде в канали.'];
   R.iron.push({n:'angle',x0:5,x1:45,y0:60,y1:450,z0:R.z-6,z1:R.z},{n:'angle',x0:70,x1:110,y0:60,y1:450,z0:R.z-6,z1:R.z});
   alongY(R,0,B,0,BW,BH);
   const cover=x=>{put(R,x,0,E,BL,BW);put(R,x,260,E,BL,BW)};
-  // перекриття ca..cb, отвір у канали oa..ob (комин ззаду: усе дзеркально)
-  const oa=back?130:open,ob=back?L-open:L,ca=back?L-open:130,cb=back?L:open;
+  const ca=130,cb=open; // перекриття ca..cb, далі отвір у канали
   const cnt=Math.floor((cb-ca+5)/70),pitch=(cb-ca-E)/(cnt-1);for(let i=0;i<cnt;i++)cover(ca+i*pitch);
-  const strips=parts.filter((q,i)=>i>=up).map(q=>back?L-q.b:q.a); // опора під перегородку між підйомними каналами
+  const strips=parts.filter((q,i)=>i>=up).map(q=>q.a); // опора під перегородку між підйомними каналами
   strips.forEach(cover);
-  let s=back?oa:oa+J;for(const q of [...strips,null]){const e=q===null?(back?ob-J:ob):q-J;if(e-s>20)for(const y of [0,B-E])alongX(R,s,e,y,E,BW);s=q+E+J}
-  if(!back)alongY(R,E+J,B-E-J,L-E,E,BW);
+  let s=open+J;for(const q of [...strips,null]){const e=q===null?L:q-J;if(e-s>20)for(const y of [0,B-E])alongX(R,s,e,y,E,BW);s=q+E+J}
+  alongY(R,E+J,B-E-J,L-E,E,BW);
   R=row(11);R.kind='ложком спереду';R.todo=['Другий ряд передньої стінки ложком.','Розчином вирівняй низ під канали.'];R.vid=299;
   alongY(R,0,B,0,BW,BH,BW);
-  R.iron.push({n:'mortar',x0:back?ca:BW+J,x1:cb,y0:0,y1:B,z0:zOf(10)+BW,z1:zOf(12)-4});
+  R.iron.push({n:'mortar',x0:BW+J,x1:cb,y0:0,y1:B,z0:zOf(10)+BW,z1:zOf(12)-4});
 
+  /* отвір під комин у перекритті */
+  const fx1=Math.min(zones[0].b,BW+190),cx=lay?Math.max(330,Math.min(L-162.5,o.cx)):Math.max(162.5,(BW+fx1)/2);
+  const hx0=lay?cx-95:BW,hx1=lay?cx+95:fx1,hy0=shift?Math.max(70,cy-125):130,hy1=shift?Math.min(B-70,cy+125):380;
+  const middle=(R,r)=>{if(r===lastE&&shift){if(hx0-30-E-J>60)alongX(R,E+J,hx0-30,CY0,E,BW);alongX(R,hx1+20,L-E-J,CY0,E,BW)}else alongX(R,E+J,L-E-J,CY0,E,BW)};
+  /* дверці на чистку з обох боків, бо канали спарені: знизу там, де падає сажа, і зверху */
+  const CW=130,CL=o.clean||'both',holes={},mid=z=>(z.a+z.b)/2;
+  if(CL!=='top')holes[first]=mid(zones[1]);
+  if(CL!=='low')holes[lay?last+2:last-1]=lay?(cx>L/2?230:L-230):Math.min(mid(zones[n-1]),L-205);
+  const side=(R,a,b,y)=>{const h=holes[R.r];if(h===undefined||h<a||h>b)return alongX(R,a,b,y,E,BW);
+    alongX(R,a,h-CW/2-J/2,y,E,BW);alongX(R,h+CW/2+J/2,b,y,E,BW);
+    R.iron.push({n:'clean',x0:h-CW/2,x1:h+CW/2,y,z0:R.z,z1:R.z+BW});R.cl=true};
   /* канали на ребро */
   for(let r=first;r<=last;r++){R=row(r);R.kind='на ребро';const odd=r%2===0,i=r-first,low=i<2,top=r>last-2;
     const here=parts.filter(q=>!(q.low&&low)&&!(q.top&&top));
     const through=i>=2&&i%2===0; // поперечна перегородка проходить крізь бокові стінки, торці видно збоку
     avoid=through||i===0?[]:parts.flatMap(q=>[q.a-J/2,q.b+J/2]);
-    const seg=(y,x0,x1)=>{let a=x0;for(const q of through?[...here,null]:[null]){alongX(R,a,q?q.a-J:x1,y,E,BW);if(q)a=q.b+J}};
+    const seg=(y,x0,x1)=>{let a=x0;for(const q of through?[...here,null]:[null]){side(R,a,q?q.a-J:x1,y);if(q)a=q.b+J}};
     if(odd){seg(0,0,L);seg(B-E,0,L);alongY(R,E+J,B-E-J,0,E,BW);alongY(R,E+J,B-E-J,L-E,E,BW)}
     else{alongY(R,0,B,0,E,BW);alongY(R,0,B,L-E,E,BW);seg(0,E+J,L-E-J);seg(B-E,E+J,L-E-J)}
-    seg(CY0,E+J,L-E-J);
+    if(through)seg(CY0,E+J,L-E-J);else middle(R,r);
     for(const q of here)if(through)alongY(R,0,B,q.a,E,BW);else{put(R,q.a,E+J,E,CY0-E-2*J,BW);put(R,q.a,CY1+J,E,B-E-CY1-2*J,BW)}
     R.wire=[[E/2,E/2,L-E/2,E/2],[L-E/2,E/2,L-E/2,B-E/2],[L-E/2,B-E/2,E/2,B-E/2],[E/2,B-E/2,E/2,E/2],...here.filter((q,k)=>k%2===r%2||here.length===1).map(q=>[q.a+E/2,E/2,q.a+E/2,B-E/2])];
     R.todo=[];R.vid=348;
@@ -103,23 +117,46 @@ function build(o){
     if(top){R.todo.push('Перевал: поперечні перегородки біля підйомних каналів уже не кладемо, дим переходить і йде вниз.');R.vid=544}
     R.todo.push('Поклади дріт 2 мм по колу і поперек.')}
 
-  /* верх ложком, отвір під комин у передньому каналі */
-  const hx0=BW,hx1=Math.min(zones[0].b,BW+190);
-  for(let k=0;k<nt;k++){R=row(last+1+k);R.kind='перекриття ложком';R.vid=k?610:598;
-    R.todo=[`Перекриття, ряд ${k+1} з ${nt}: цегла ${k%2?'вздовж':'поперек'}${k?', шви перекриваємо':''}.`,'Лишаємо отвір під комин.'];
-    if(k%2){alongY(R,0,B,0,BW,BH);alongX(R,130,L,0,BW,BH);alongX(R,130,L,B-BW,BW,BH);alongX(R,hx1+J,L,130,BW,BH);alongX(R,hx1+J,L,260,BW,BH)}
-    else{put(R,0,130,BW,BL,BH);alongX(R,0,hx1,0,BW,BH);alongX(R,0,hx1,B-BW,BW,BH);headers(R,hx1+J,L,0,B)}}
+  /* ряд перекриття: k парне поперек, непарне вздовж; отвір x0..x1, y0..y1 */
+  const cap=(R,k,x0,x1,y0,y1)=>{
+    if(x0===BW&&y0===130){ // комин спереду посередині
+      if(k%2){alongY(R,0,B,0,BW,BH);alongX(R,130,L,0,BW,BH);alongX(R,130,L,B-BW,BW,BH);alongX(R,x1+J,L,130,BW,BH);alongX(R,x1+J,L,260,BW,BH)}
+      else{put(R,0,130,BW,BL,BH);alongX(R,0,x1,0,BW,BH);alongX(R,0,x1,B-BW,BW,BH);headers(R,x1+J,L,0,B)}
+      return}
+    const full=(a,b)=>{if(b-a<=130)alongY(R,0,B,a,b-a,BH);else if(k%2)for(const y of [0,130,260,390])alongX(R,a,b,y,BW,BH);else headers(R,a,b,0,B)};
+    const strip=(y,e)=>{const w=e-y;if(w<=130)alongX(R,x0+J,x1,y,w,BH);else if(k%2){const h=(w-J)/2;alongX(R,x0+J,x1,y,h,BH);alongX(R,x0+J,x1,y+h+J,h,BH)}else headers(R,x0+J,x1,y,e)};
+    full(0,x0);full(x1+J,L);strip(0,y0-J);strip(y1+J,B)};
+
+  /* комин не спереду: перекриваємо всі канали, крім переднього, і кладемо канал лежачи */
+  if(lay){
+    R=row(last+1);R.kind='перекриття каналів ложком';R.vid=598;cap(R,0,BW,fx1,130,380);
+    R.todo=['Перекриваємо всі канали, крім переднього. Над ним лишаємо отвір.','Далі дим іде зверху лежачим каналом до комина.'];
+    for(let k=0;k<2;k++){R=row(last+2+k);R.kind='лежачий канал на ребро';avoid=[];
+      if(k){alongY(R,0,B,0,E,BW);alongY(R,0,B,L-E,E,BW);alongX(R,E+J,L-E-J,0,E,BW);alongX(R,E+J,L-E-J,B-E,E,BW)}
+      else{side(R,0,L,0);side(R,0,L,B-E);alongY(R,E+J,B-E-J,0,E,BW);alongY(R,E+J,B-E-J,L-E,E,BW)}
+      middle(R,last+2+k);
+      R.wire=[[E/2,E/2,L-E/2,E/2],[L-E/2,E/2,L-E/2,B-E/2],[L-E/2,B-E/2,E/2,B-E/2],[E/2,B-E/2,E/2,E/2]];
+      R.todo=[`Лежачий канал, ряд ${k+1} з 2: стінки по колу й перегородка посередині.`,'Поклади дріт 2 мм по колу.']}}
+
+  /* верх ложком з отвором під комин */
+  for(let k=0;k<nt;k++){R=row(lastE+1+k);R.kind='перекриття ложком';R.vid=k?610:598;
+    if(nt===3&&k===0){ // перший із трьох лише напускаємо
+      alongY(R,0,B,0,BW,BH);alongY(R,0,B,L-BW,BW,BH);alongX(R,130,L-130,0,BW,BH);alongX(R,130,L-130,B-BW,BW,BH);
+      if(hx0-20-130>60)alongX(R,130,hx0-20,195,BW,BH);if(L-130-hx1-20>60)alongX(R,hx1+20,L-130,195,BW,BH);
+      R.todo=['Перекриття, ряд 1 з 3: ще не закриваємо. Напускаємо цеглу всередину, щоб отвори звузились.'];continue}
+    const q=nt===3?k-1:k;cap(R,q,hx0,hx1,hy0,hy1);
+    R.todo=[`Перекриття, ряд ${k+1} з ${nt}: цегла ${q%2?'вздовж':'поперек'}${k?', шви перекриваємо':''}.`,'Лишаємо отвір під комин.'];
+    if(shift&&q===0){const y=cy<B/2?hy1+J:hy0-J-40;R.iron.push({n:'angle',x0:Math.max(5,hx0-90),x1:Math.min(L-5,hx1+90),y0:y,y1:y+40,z0:R.z-6,z1:R.z});R.todo.push('Комин збоку: під край отвору поклади кутник.')}}
   R.todo.push('Поклади рамку шибера, вона має добре лягти на цеглу.','У шибері має бути отвір щонайменше 15×15 мм.');
-  const cx=Math.max(162.5,(hx0+hx1)/2),x0=cx-162.5,x1=cx+162.5,y0=B/2-162.5,y1=B/2+162.5;
-  R.iron.push(back?{n:'damper',x0:cx-90,x1:cx+90,y0:-110,y1:B/2+110,z0:R.z+BH,z1:R.z+BH+7,hx:cx,hy:B/2-60}:{n:'damper',x0:-110,x1:cx+110,y0:165,y1:345,z0:R.z+BH,z1:R.z+BH+7,hx:cx-60,hy:B/2});
-  for(let k=0;k<2;k++){R=row(last+nt+1+k);R.kind='комин на ребро';R.vid=644;R.todo=['Комин 33×33: чотири цілі цеглини на ребро, торець до боку сусідньої.',k?'Крутимо в інший бік, щоб перекрити шви. Далі ставимо трубу сендвіч 150.':'Перевір, щоб рамка шибера сіла рівно.'];
+  const x0=cx-162.5,x1=cx+162.5,y0=cy-162.5,y1=cy+162.5,D={z0:R.z+BH,z1:R.z+BH+7};
+  R.iron.push(o.damp==='side'?{n:'damper',x0:cx-90,x1:cx+90,y0:cy-365,y1:cy+110,...D,hx:cx,hy:cy-60}:{n:'damper',x0:cx-320,x1:cx+110,y0:cy-90,y1:cy+90,...D,hx:cx-60,hy:cy});
+  for(let k=0;k<2;k++){R=row(lastE+nt+1+k);R.kind='комин на ребро';R.vid=644;R.todo=['Комин 33×33: чотири цілі цеглини на ребро, торець до боку сусідньої.',k?'Крутимо в інший бік, щоб перекрити шви. Далі ставимо трубу сендвіч 150.':'Перевір, щоб рамка шибера сіла рівно.',!k&&o.mat!=='red'?'Над шибером уже можна класти червону.':''];
     if(k){put(R,x1-BL,y0,BL,E,BW);put(R,x1-E,y1-BL,E,BL,BW);put(R,x0,y1-E,BL,E,BW);put(R,x0,y0,E,BL,BW)}
     else{put(R,x0,y0,BL,E,BW);put(R,x1-E,y0,E,BL,BW);put(R,x1-BL,y1-E,BL,E,BW);put(R,x0,y1-BL,E,BL,BW)}
-    if(k)R.iron.push({n:'pipe',x:cx,y:B/2,z0:R.z+BW-20,z1:R.z+BW+520,d:150,out:210})}
-  if(back)for(const q of rows)if(q.r>=first){q.b.forEach(b=>b.x=L-b.x-b.dx);q.wire=q.wire.map(([a,b,c,d])=>[L-a,b,L-c,d]);
-    q.iron.forEach(i=>{if(i.n==='pipe')i.x=L-i.x;else{[i.x0,i.x1]=[L-i.x1,L-i.x0];i.hx=L-i.hx}})}
+    if(k)R.iron.push({n:'pipe',x:cx,y:cy,z0:R.z+BW-20,z1:R.z+BW+520,d:150,out:210})}
+  rows.forEach(q=>{if(q.cl)q.todo.push('Постав дверці на чистку з обох боків, закріпи дротом.')});
   rows.forEach(q=>q.todo=q.todo.filter(Boolean));
-  return {L,B,rows,zones,parts,open,last,first,back,comin:back?L-cx:cx,H:zOf(last+nt+1),top:zOf(last+nt+1)+2*ED,zOf,grateZ:4*FL+BH,chan:zones.map(z=>({dir:z.dir,l:Math.round(z.b-z.a),w:Math.round(CY0-E),cm2:Math.round(2*(z.b-z.a)*(CY0-E)/100)}))};
+  return {L,B,rows,zones,parts,open,last,lastE,first,lay,cx,cy,H:zOf(lastE+nt+1),top:zOf(tot+1),zOf,grateZ:4*FL+BH};
 }
 /* скільки цілих цеглин купити: різані куски розкладаємо по цілих */
 function count(m){
