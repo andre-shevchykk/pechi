@@ -1,42 +1,54 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8">
 <title>Грубка 3D</title>
-<meta name="claude:search" content="3D-модель цегляної грубки по рядах із підрахунком цегли, розчину та фурнітури. Модель можна крутити пальцем, складати ряд за рядом і бачити рух диму.">
+<meta name="claude:search" content="3D-порядовка цегляної грубки ряд за рядом: що класти, де дверцята, рушта, дріт і канали. Можна змінити довжину, висоту, дверцята й кількість каналів і побачити список матеріалів.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="grubka.css">
 </head>
 <body>
-<header><h1>Грубка 3D</h1><span>чорновий приклад</span></header>
+<header><h1>Грубка 3D</h1><span id="size"></span></header>
 <main>
-<p class="warn">Це <b>типовий приклад, не порядовка тата</b>. За ним не класти, доки тато не перевірить розміри й канали.</p>
 <div id="view"><div id="legend"><i style="--c:#b5482c"></i>червона <i style="--c:#d9b36c"></i>вогнетривка <i style="--c:#3b3b3e"></i>залізо</div></div>
 <div class="tools">
 <button id="cut" aria-pressed="false">Розріз</button>
 <button id="smoke" aria-pressed="false">Дим</button>
-<button id="play">▶ Скласти по рядах</button>
+<button id="play">▶ Скласти</button>
 </div>
-<label class="sl">Ряд <b id="rowN"></b><input type="range" id="row" min="1"></label>
-<section><h2>Ряд зверху</h2><p class="hint" id="rowInfo"></p><div id="plan"></div><p class="hint">Низ схеми = перед грубки (дверцята).</p></section>
-<section><h2>Розміри</h2>
-<label class="sl">Висота <b id="hN"></b><input type="range" id="h" min="23" max="33" value="27"></label>
-<label class="sl">Комин <b id="mN"></b><input type="range" id="m" min="0" max="10" value="5"></label>
-<p class="hint">Комин у 3D не намальований, рахується по метрах з таблиці (65 цеглин на 1 м).</p></section>
-<section><h2>Матеріали</h2><table id="mat"></table><p id="sum"></p><p class="hint" id="detail"></p>
+<section class="step">
+<div class="nav"><button id="prev" aria-label="Попередній ряд">‹</button><div><b id="rowN"></b><span id="kind"></span></div><button id="next" aria-label="Наступний ряд">›</button></div>
+<input type="range" id="row" min="1" aria-label="Номер ряду">
+<ul id="todo"></ul>
+<p id="rowInfo" class="hint"></p>
+<div id="plan"></div>
+<p class="hint">План зверху, дверцята зліва. Цифра на цеглині: довжина різаної в см. Сіра лінія: дріт.</p>
+<p><a id="vid" target="_blank" rel="noopener"></a></p>
+</section>
+<section><h2>Яка грубка</h2>
+<label class="sl">Довжина <b id="lN"></b><input type="range" id="len" min="700" max="1300" step="50" value="1100"></label>
+<label class="sl">Висота <b id="hN"></b><input type="range" id="h" min="5" max="9" value="8"></label>
+<p class="q">Дверцята</p><div class="pick" id="door"><button data-v="razom">Разом із піддувалом</button><button data-v="okremo">Окремо</button><button data-v="sklo">Зі склом</button></div>
+<p class="q">Канали</p><div class="pick" id="pairs"><button data-v="3">3 пари (як на фото)</button><button data-v="5">5 пар (як у відео)</button></div>
+<p class="hint" id="chan"></p>
+<p class="q">Цегла</p><div class="pick" id="mat0"><button data-v="top">Топка вогнетривка, решта червона</button><button data-v="all">Уся вогнетривка</button></div>
+<p class="hint">Ширина поки одна: 51 см, на дві цеглини.</p></section>
+<section><h2>Матеріали</h2><table id="mat"></table><p class="hint" id="detail"></p>
 <button id="copy" class="go">Скопіювати список</button></section>
-<section><h2>Припущення</h2><ul class="hint">
-<li>План 1020×510 мм (4×2 цеглини), стінки в півцеглини, шов 5 мм, ряд 70 мм.</li>
-<li>Канали: один підйомний і один опускний, далі вихід ззаду в комин.</li>
-<li>Топка приблизно 38×26 см, висота 56 см. Уся середина з вогнетривкої, низ і верх з червоної.</li>
-<li>Мертель, цемент, пісок і фурнітура взяті з норм «Груба» з нашої таблиці, піддувальні дверцята додані з моделі.</li>
-</ul></section>
+<section class="ask"><h2>Перевірити з татом</h2><ol>
+<li>Топка всередині 27 см, а цегла 25 см. Тут я поклав дві цеглини назустріч зі стиком посередині. Так?</li>
+<li>Над задніми каналами перегородка висить над отвором. Я поставив під неї поперечну опору. Як робите ви?</li>
+<li>Прохід унизу й перевал угорі зроблені по 2 ряди на ребро.</li>
+</ol></section>
 <section class="safe"><h2>Безпека</h2><ul>
-<li>Грубка важить понад тонну: потрібен окремий фундамент.</li>
-<li>Перед топковими дверцятами металевий лист 70×50 см.</li>
-<li>Від верху грубки до горючої стелі щонайменше 35 см, біля проходу комина через стелю розділка 38–50 см. Звірити з ДБН В.2.5-67.</li>
-<li>Шибер не закривати, поки є жар: чадний газ. У ньому лишати отвір і ставити датчик CO.</li>
+<li>Поки тато не перевірив, за цією порядовкою не класти.</li>
+<li>Грубка важить понад тонну, основа має це витримати.</li>
+<li>Перед дверцятами на деревʼяній підлозі металевий лист 70×50 см.</li>
+<li>Шибер має отвір щонайменше 15×15 мм. Не закривати, поки є жар. Поставити датчик чадного газу.</li>
+<li>Гирло труби щонайменше на 5 м вище рушти. Труба з нержавійки не для вугілля.</li>
+<li>Дерево й OSB біля труби відсунути, прохід через стелю закрити негорючим.</li>
 </ul></section>
 </main>
 <div id="toast" role="status"></div>
 <script src="three.min.js"></script>
+<script src="model.js"></script>
 <script src="grubka.js"></script>
 </body></html>
