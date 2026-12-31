@@ -178,7 +178,6 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 @keyframes mq{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.track{animation:none}}
 .emb{width:34px;height:34px;vertical-align:-5px;margin-right:10px;color:var(--fire)}
-.toast{position:fixed;left:14px;right:14px;bottom:90px;z-index:9;background:#fff;color:#1d1916;border-radius:12px;padding:14px 16px;font-weight:700;box-shadow:0 4px 20px #0007;display:none;text-align:center}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
 .duo .btn{padding:0 10px;min-height:56px}
 .duo .btn{min-height:50px;font-size:17px}
@@ -199,6 +198,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 .rstrip{overflow-x:auto;overflow-y:hidden;margin-top:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rstrip::-webkit-scrollbar{display:none}.rtr{display:flex;gap:14px;width:max-content}.rc{display:block;width:300px;flex:none;background:#fff;border:3px solid #1877f2;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}.rc img{display:block;width:100%;height:auto}.rb{display:block;background:#1877f2;color:#fff;font-weight:700;font-size:15px;padding:6px 12px}.revn a{color:var(--brick);font-weight:700}
 </style>
 <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","zwyjpzcraw");</script>
+<style>@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#1d1916;--mute:#5c534d;--card:#f5f1ed;--line:#ddd3cb;color-scheme:light}}</style>
 </head>
 <body>
 
@@ -354,7 +354,6 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 
 <footer>Пічник Анатолій · пічник у Нововолинську, Волинська область · <a href="tel:+380678014880">067 801 48 80</a></footer>
 
-<div class="toast" id="toast">Якщо Viber не відкрився, наберіть нас: <a href="tel:+380678014880">067 801 48 80</a></div>
 <nav class="bar" id="endBar"></nav>
 <div class="lb" id="lb"><div class="t" id="lbt"></div><button class="x" aria-label="Закрити">×</button><button class="l" aria-label="Назад">‹</button><img id="lbi" alt=""><video id="lbv" playsinline preload="none"></video><button class="s" id="lbs" type="button"></button><div class="pg" id="lbp"><i id="lbpi"></i></div><button class="r" aria-label="Далі">›</button><div class="th" id="lbth"></div><div class="c" id="lbc"></div><a class="callb" id="lbcall" href="tel:+380678014880">Подзвонити майстру</a></div>
 </div>
@@ -386,7 +385,6 @@ lbcall.innerHTML=I.call+'Подзвонити майстру';lbcall.onclick=e=>
 endBar.innerHTML=['<a class="btn call" href="tel:+380678014880">'+I.call+'Подзвонити</a>','<a class="btn vib" href="viber://chat?number=%2B380678014880">'+I.vib+'Viber</a>','<a class="btn fb" href="'+FB+'">'+I.fb+'Наші роботи ›</a>',btn('yt')].join('');
 const chk=()=>endBar.classList.toggle('on',scrollY+innerHeight>=document.documentElement.scrollHeight-40);
 addEventListener('scroll',chk,{passive:true});chk();
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="viber:"]');if(a){toast.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>toast.style.display='none',6000)}});
 
 const S=[
  ['Груби з плитою','Груба з чавунною плитою: гріє дім, і на ній можна зварити їсти.',2],
@@ -478,5 +476,6 @@ new IntersectionObserver(e=>{on=e[0].isIntersecting;last=0},{threshold:.1}).obse
 function f(t){if(on&&t>hold){const dt=last?Math.min(t-last,60):0;pos+=dt*0.03;const h=r.scrollWidth/2;if(pos>=h)pos-=h;r.scrollLeft=pos}last=t;requestAnimationFrame(f)}
 requestAnimationFrame(f)})();
 </script>
+<script src="viber.js" defer></script>
 </body>
 </html>
