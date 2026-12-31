@@ -94,18 +94,30 @@ function forWorker(col, d, id, name) {
   if (col === 'work' || col === 'pay') return d.who === name ? d : null;
   return null;
 }
-// Andre міняє свій код або код тата; на інших телефонах цієї людини треба увійти знову
+// Andre міняє свій код, код тата або обидва; тато лише свій. На інших телефонах цієї людини треба увійти знову.
+// Підтвердження: тато дає свій теперішній код, Andre запасний (або теперішній, поки запасного ще нема)
 async function newCode(req, db, who) {
-  const v = await body(req), code = String(v?.code ?? '').trim(), role = v?.who === 'boss' ? 'boss' : 'admin';
-  if (code.length < 6 || code.length > 64) return json({ error: 'code' }, 400);
-  if (!await recOk(db, v?.rec)) return json({ error: 'rec' }, 403);
-  const { results } = await db.prepare('SELECT * FROM users WHERE role<>?').bind(role).all();
-  for (const u of results) if (same(await kdf(code, u.salt), u.hash)) return json({ error: 'busy' }, 409);
-  const salt = rnd(16);
-  await db.batch([
-    db.prepare('UPDATE users SET salt=?, hash=? WHERE role=?').bind(salt, await kdf(code, salt), role),
-    db.prepare('DELETE FROM sessions WHERE hash<>? AND name IN (SELECT name FROM users WHERE role=?)').bind(who.hash, role),
-  ]);
+  const v = await body(req), t = x => String(x ?? '').trim(), adm = who.role === 'admin';
+  const set = (adm ? [['admin', t(v?.a)], ['boss', t(v?.t)]] : [['boss', t(v?.a)]]).filter(x => x[1]);
+  if (!set.length || set.some(([, c]) => c.length < 6 || c.length > 64)) return json({ error: 'code' }, 400);
+  if (set.length > 1 && set[0][1] === set[1][1]) return json({ error: 'busy' }, 409);
+  const ip = req.headers.get('CF-Connecting-IP') || '-', now = Date.now();
+  const f = await db.prepare('SELECT COUNT(*) n FROM fails WHERE ip=? AND at>?').bind(ip, now - WINDOW).first();
+  if (f.n >= MAX_FAILS) return json({ error: 'many' }, 429);
+  const { results } = await db.prepare('SELECT * FROM users').all(), me = results.find(u => u.role === who.role), old = t(v?.old);
+  const byRec = adm && await db.prepare("SELECT k FROM meta WHERE k='rec'").first();
+  if (!(byRec ? await recOk(db, old) : old.length <= 64 && same(await kdf(old, me.salt), me.hash))) {
+    await db.prepare('INSERT INTO fails (ip, at) VALUES (?, ?)').bind(ip, now).run();
+    return json({ error: 'old' }, 403);
+  }
+  for (const u of results) if (!set.some(x => x[0] === u.role)) for (const [, c] of set) if (same(await kdf(c, u.salt), u.hash)) return json({ error: 'busy' }, 409);
+  const q = [];
+  for (const [role, c] of set) {
+    const salt = rnd(16);
+    q.push(db.prepare('UPDATE users SET salt=?, hash=? WHERE role=?').bind(salt, await kdf(c, salt), role),
+      db.prepare('DELETE FROM sessions WHERE hash<>? AND name IN (SELECT name FROM users WHERE role=?)').bind(who.hash, role));
+  }
+  await db.batch(q);
   return json({ ok: 1 });
 }
 // з яких пристроїв зайшли: оновлюємо, коли програму відкрили, але не частіше ніж раз на 10 хвилин
@@ -265,7 +277,7 @@ export default {
       }
       if (p === '/api/dev' && (m === 'GET' || m === 'DELETE')) return who.role === 'admin' ? await devices(req, db, m, who) : json({ error: 'role' }, 403);
       if (p === '/api/rec' && m === 'POST') return who.role === 'admin' ? await recNew(db) : json({ error: 'role' }, 403);
-      if (p === '/api/code' && m === 'PUT') return who.role === 'admin' ? await newCode(req, db, who) : json({ error: 'role' }, 403);
+      if (p === '/api/code' && m === 'PUT') return admin ? await newCode(req, db, who) : json({ error: 'role' }, 403);
       if (p === '/api/users') return admin ? await users(req, db, m) : json({ error: 'role' }, 403);
       if (p === '/api/ideas' && m === 'POST') return wk ? json({ error: 'role' }, 403) : await ideas(req, env, db);
       if (p === '/api/site') return admin ? await siteApi(req, db, m) : json({ error: 'role' }, 403);
