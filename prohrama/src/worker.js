@@ -145,7 +145,7 @@ async function clarity(db) {
   for (const x of rows(b, 'Traffic')) { const v = N(x.totalSessionCount), n = srcName(x.Source); if (v) src[n] = (src[n] || 0) + v; }
   const d = new Date(Date.now() - 2 * 36e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Kyiv' });
   const o = await site(db);
-  o.days = [...o.days.filter(x => x.d !== d), { d, v: sum, m: t.filter(x => /mobile|phone/i.test(x[0])).reduce((q, x) => q + x[1], 0), sc: avg('ScrollDepth', 'averageScrollDepth'), src }].sort((x, y) => x.d.localeCompare(y.d)).slice(-400);
+  o.days = [...o.days.filter(x => x.d !== d), { d, v: sum, m: t.filter(x => /mobile|phone/i.test(x[0])).reduce((q, x) => q + x[1], 0), sc: avg('ScrollDepth', 'averageScrollDepth'), tm: avg('EngagementTime', 'activeTime'), src }].sort((x, y) => x.d.localeCompare(y.d)).slice(-400);
   o.yt = await videos().catch(() => null) || o.yt;
   o.at = Date.now();
   await db.prepare('INSERT INTO docs VALUES (?1, ?2, ?3, ?4) ON CONFLICT (col, id) DO UPDATE SET data=?3, at=?4').bind('stats', 'site', JSON.stringify(o), Date.now()).run();
