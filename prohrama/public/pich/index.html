@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Піч 3D</title>
+<meta name="claude:search" content="3D-порядовка цегляної печі з плитою і дровником: ряди по одному з планом, склепіння, комин, матеріали та перевірка швів. Розміри можна міняти.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="../grubka/grubka.css">
+<style>#tabs{grid-template-columns:repeat(4,1fr)}.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.opt button[aria-pressed=true]{border-color:var(--brick);box-shadow:0 0 0 2px var(--brick)}h3{margin:16px 0 8px}</style>
+</head>
+<body>
+<header><h1>Піч 3D</h1><span id="size"></span></header>
+<main>
+<div id="view"><div id="over"><button id="cut" aria-pressed="false">Розріз</button><button id="smoke" aria-pressed="false">Дим</button></div><div id="turn">↻ Крути піч пальцем</div></div>
+<nav id="tabs"><button data-t="pick">Розміри</button><button data-t="rows">Ряди</button><button data-t="mat">Матеріали</button><button data-t="chk">Перевірка</button></nav>
+<section id="t-pick"><div id="a"></div><button class="go" id="toRows" style="margin-top:18px">Дивитись по рядах ›</button></section>
+<section id="t-rows" hidden>
+<input type="range" id="row" min="1" aria-label="Номер ряду">
+<div id="plan"></div>
+<p class="hint">Вигляд зверху, дверцята внизу. Цифра: різана цегла, см. <span id="rowInfo"></span></p>
+<ul id="todo"></ul>
+<button id="play" style="width:100%">▶ Показати всі</button>
+</section>
+<section id="t-mat" hidden>
+<div class="big"><div><b id="kBr"></b>цеглин</div><div><b id="kMe"></b>мішків мертелю</div><div><b id="kKg"></b>вага</div></div>
+<table id="mat"></table>
+<p class="hint">Цегла з запасом 10%, округлено вгору до 10. Комин пораховано лише до стелі.</p>
+<button id="copy" class="go">Переслати список</button>
+</section>
+<section id="t-chk" hidden><div id="checks"></div></section>
+</main>
+<div id="foot" hidden><div id="footR"><div class="nav"><button id="prev" aria-label="Попередній ряд">‹</button><div><b id="rowN"></b><span id="kind"></span></div><button id="next" aria-label="Наступний ряд">›</button></div></div></div>
+<div id="toast" role="status"></div>
+<script src="../grubka/three.min.js"></script>
+<script src="model.js"></script>
+<script src="view.js"></script>
+</body></html>
