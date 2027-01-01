@@ -176,7 +176,7 @@ function build(o){
     z+=ED}
   { // накриваємо коробку переходу, лишаємо отвір димаря
     const R=row('перекриття переходу',z,BH),y0=plate?LP+60:c-390,y1=c+255,h={y0:c-190,y1:c+190};
-    for(const x of [0,75,205])strip(R,'y',h.y1+J,y1,x,x?BW:BH,BH);
+    for(const x of [75,205])strip(R,'y',h.y1+J,y1,x,BW,BH);
     for(const y of [y0+40,y0+200])if(y<h.y0-40)R.iron.push({n:'angle',x0:20,x1:490,y0:y,y1:y+40,z0:z-6,z1:z});
     R.iron.push({n:'angle',x0:150,x1:190,y0:y0,y1:h.y0,z0:z-6,z1:z});
     strip(R,'y',y0,y1,0,BH,BH);                          // перед отвором
