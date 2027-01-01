@@ -1,32 +1,47 @@
-<!doctype html>
-<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Барбекю з плитою: 3D-порядовка</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:#f4efea;color:#1d1a18}
-.app{max-width:1100px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
-header{padding:8px 12px 2px}h1{font-size:18px;margin:0}header p{margin:0;font-size:12px;color:#a3421c}
-#view{position:relative;height:46dvh;flex:none;touch-action:none}#view canvas{display:block}
-.tools{position:absolute;right:8px;top:6px;display:flex;gap:6px}
-button{font:inherit;border:1px solid #cdbfb2;background:#fff;border-radius:10px;padding:8px 12px;min-height:40px;color:inherit}
-button[aria-pressed=true],button[aria-selected=true]{background:#1d1a18;color:#fff;border-color:#1d1a18}
-.rows{display:flex;gap:8px;align-items:center;padding:6px 12px}.rows input{flex:1;min-width:0}#rowN{width:100%;text-align:center;font-weight:700}
-.panel{flex:1;overflow:auto;padding:4px 12px 16px;background:#fff;border-radius:16px 16px 0 0}
-nav{display:flex;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e5dcd3}nav button{flex:1}
-h3{font-size:14px;margin:12px 0 6px}.seg{display:flex;gap:6px}.seg button{flex:1;padding:8px 4px}
-table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:8px 0;border-bottom:1px solid #eee}td+td{text-align:right;white-space:nowrap;font-weight:700}
-#plan svg{width:100%;max-height:42dvh;display:block}.hint{font-size:13px;color:#6d625a}
-@media(min-width:820px){.app{display:grid;grid-template:auto 1fr auto auto/1fr 400px;column-gap:8px}header{grid-column:1/3}#view{grid-row:2/4;grid-column:1;height:auto}.rows{grid-row:4;grid-column:1}.panel{grid-row:2/4;grid-column:2}nav{grid-row:4;grid-column:2}}
-</style></head><body><div class="app">
-<header><h1>Барбекю з плитою</h1><p>Чорновик з відео, майстер ще не перевірив. За ним поки не класти.</p></header>
-<div id="view"><div class="tools"><button id="front">Спереду</button><button id="cut" aria-pressed="false">Розріз</button></div></div>
-<div class="rows"><button id="prev" aria-label="Попередній ряд">◀</button><input id="row" type="range" min="1" aria-label="Ряд"><button id="next" aria-label="Наступний ряд">▶</button><button id="all">Все</button></div>
-<div class="panel">
-<div style="margin:6px 0"><span id="rowN"></span></div>
-<section id="t-size"><p class="hint" id="dims"></p><h3>Плита</h3><div class="seg" data-k="stove"><button data-v="left">зліва</button><button data-v="right">справа</button><button data-v="none">без плити</button></div><h3>Ширина топки, см</h3><div class="seg" data-k="fw"><button data-v="530">53</button><button data-v="660">66</button><button data-v="790">79</button><button data-v="920">92</button></div><h3>Глибина топки, см</h3><div class="seg" data-k="fd"><button data-v="520">52</button><button data-v="650">65</button><button data-v="780">78</button></div><h3>Висота отвору топки, см</h3><div class="seg" data-k="fh"><button data-v="6">45</button><button data-v="7">53</button><button data-v="8">60</button></div><h3>Димар зсунути</h3><div class="seg" data-k="chim"><button data-v="left">вліво</button><button data-v="mid">по центру</button><button data-v="right">вправо</button></div><h3>Висота димаря, загальна</h3><div class="seg" data-k="ch"><button data-v="14">≈ 3,2 м</button><button data-v="18">≈ 3,5 м</button><button data-v="24">≈ 3,9 м</button><button data-v="34">≈ 4,7 м</button></div><h3>Ніша під дрова</h3><div class="seg" data-k="niche"><button data-v="true">є</button><button data-v="false">нема</button></div><h3>Топка всередині</h3><div class="seg" data-k="lining"><button data-v="fire">вогнетривка</button><button data-v="red">червона</button></div><p><button id="reset">Як у відео</button></p></section>
-<section id="t-row" hidden><strong id="kind"></strong><div id="plan"></div><p class="hint" id="rowInfo"></p><ul id="todo"></ul><p class="hint">Числа на різаних цеглинах: довжина в см.</p></section>
-<section id="t-mat" hidden><table id="mat"></table><p class="hint">У цеглі вже є запас 10%. Основу (бетон, арматуру) тут не пораховано.</p></section>
-</div>
-<nav><button id="b-size">Розміри</button><button id="b-row">Ряд</button><button id="b-mat">Матеріали</button></nav>
-</div>
-<script src="../grubka/three.min.js"></script><script src="model.js"></script><script src="view.js"></script>
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Барбекю з плитою 3D</title>
+<meta name="claude:search" content="Конструктор барбекю з плитою у 3D. Людина міняє розмір топки, плиту, комин і нішу під дрова, а сторінка показує порядовку ряд за рядом, матеріали, вагу і слабкі місця.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="../grubka/grubka.css">
+</head>
+<body>
+<header><h1>Барбекю 3D</h1><span id="size"></span></header>
+<main>
+<div id="view"><div id="over"><button id="cut" aria-pressed="false">Розріз</button><button id="smoke" aria-pressed="false">Дим</button><button id="heat" aria-pressed="false">Тепло</button></div><div id="turn">↻ Крути пальцем</div></div>
+<div id="smokeN" hidden><p class="hint">Температури приблизні: залежить від дров, тяги й того, як довго палиш.</p></div>
+<div id="heatL" hidden><i></i><p class="hint"><b>холодніше</b><b>гарячіше</b></p><p class="hint">Приблизно, це не вимір. Найгарячіше: топка плити і стінки над вогнем.</p></div>
+<nav id="tabs"><button data-t="pick">Вибір</button><button data-t="rows">Ряди</button><button data-t="mat">Матеріали</button><button data-t="chk">Перевірка</button></nav>
+
+<section id="t-pick">
+<div id="dots"></div><p class="hint" id="stp"></p><h2 id="q"></h2><div id="a"></div>
+</section>
+
+<section id="t-rows" hidden>
+<input type="range" id="row" min="1" aria-label="Номер ряду">
+<div id="plan"></div>
+<p class="hint">Вигляд зверху, низ малюнка це перед. Цифра: різана цегла, см. ½: половинка. Сіра лінія: дріт. <span id="rowInfo"></span></p>
+<ul id="todo"></ul>
+<div class="two"><button id="play">▶ Показати всі</button><a id="vid" class="btn" target="_blank" rel="noopener"></a></div>
+</section>
+
+<section id="t-mat" hidden>
+<div class="big"><div><i id="kBrI"></i><b id="kBr"></b>цеглин</div><div><i id="kMeI"></i><b id="kMe"></b>мішків цементу</div><div><i id="kKgI"></i><b id="kKg"></b>вага</div></div>
+<table id="mat"></table><p class="hint" id="detail"></p>
+<h2>Переслати людині</h2><p class="hint">Так побачить людина. Текст можна змінити прямо тут.</p><textarea id="msg" rows="16" aria-label="Текст для людини"></textarea><button id="msg0" hidden>Повернути, як було</button>
+<button id="copy" class="go">Переслати</button>
+</section>
+
+<section id="t-chk" hidden>
+<div id="checks"></div>
+<h2>Як робимо ми і як за ДБН</h2>
+<div id="norms"></div>
+<p class="hint">Звідки цифри: <a href="https://dnaop.com/html/32609_10.html" target="_blank" rel="noopener">ДБН В.2.5-67</a>. Він писаний для печей у будинку, надворі це лише підказка.</p>
+</section>
+</main>
+<div id="foot"><div id="footP" class="two"><button id="qb">‹ Назад</button><button id="qn" class="go">Далі ›</button></div><div id="footR" hidden><div class="nav"><button id="prev" aria-label="Попередній ряд">‹</button><div><b id="rowN"></b><span id="kind"></span></div><button id="next" aria-label="Наступний ряд">›</button></div></div></div>
+<div id="toast" role="status"></div>
+<script src="../grubka/three.min.js"></script>
+<script src="model.js"></script>
+<script src="view.js"></script>
 </body></html>
