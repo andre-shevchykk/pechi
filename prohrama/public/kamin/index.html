@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Камін 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="../grubka/grubka.css">
+</head>
+<body>
+<header><h1>Камін 3D</h1><span id="size"></span></header>
+<main>
+<div id="view"><div id="over"><button id="cut" aria-pressed="false">Всередину</button><button id="air" aria-pressed="false">Повітря</button></div><div id="turn">↻ Крути камін пальцем</div></div>
+<p class="hint" id="airN" hidden>Синє: холодне повітря заходить знизу. Червоне: тепле виходить угорі. Дим іде окремо, по трубі.</p>
+<nav id="tabs"><button data-t="pick">Вибір</button><button data-t="rows">Ряди</button><button data-t="mat">Матеріали</button><button data-t="chk">Перевірка</button></nav>
+<section id="t-pick">
+<div id="dots"></div><p class="hint" id="stp"></p><h2 id="q"></h2><div id="a"></div>
+</section>
+<section id="t-rows" hidden>
+<input type="range" id="row" min="1" aria-label="Номер ряду">
+<div id="plan"></div>
+<p class="hint">Вигляд зверху, перед каміна зліва. Цифра: різана цегла, см. <span id="rowInfo"></span></p>
+<ul id="todo"></ul>
+<div class="two"><button id="play">▶ Показати всі</button><a class="btn" target="_blank" rel="noopener" href="https://sadybaanatoliya.com/vid/vklad1-sd.mp4">▶ Наш камін на відео</a></div>
+</section>
+<section id="t-mat" hidden>
+<div class="big"><div><b id="kBr"></b>цеглин</div><div><b id="kMe"></b>мішків мертелю</div><div><b id="kKg"></b>вага обкладки</div></div>
+<table id="mat"></table><p class="hint">У цеглі є запас 10%.</p>
+<h2>Переслати людині</h2><textarea id="msg" rows="14" aria-label="Текст для людини"></textarea>
+<button id="copy" class="go">Переслати</button>
+</section>
+<section id="t-chk" hidden>
+<div id="checks"></div>
+</section>
+</main>
+<div id="foot"><div id="footP" class="two"><button id="qb">‹ Назад</button><button id="qn" class="go">Далі ›</button></div><div id="footR" hidden><div class="nav"><button id="prev" aria-label="Попередній ряд">‹</button><div><b id="rowN"></b><span id="kind"></span></div><button id="next" aria-label="Наступний ряд">›</button></div></div></div>
+<div id="toast" role="status"></div>
+<script src="../grubka/three.min.js"></script>
+<script src="model.js"></script>
+<script src="kamin.js"></script>
+</body></html>
