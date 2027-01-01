@@ -2,14 +2,20 @@
 (()=>{
 const {build,count,weak,B,E,CY1}=Grubka,$=s=>document.getElementById(s);
 const VIDEO='https://www.youtube.com/watch?v=npYafPAM3C0&t=';
-const o={L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,glueH:2,skin:'no',wall:'',hideG:false,done:false};
+const KURS=document.documentElement.dataset.kurs!==undefined; // версія для учнів курсу
+const KEY=KURS?'grubka3k':'grubka3',FILM={L:1150,pairs:5,auto:true,cx:0,cy:347,damp:'front',ring:true,done:true}; // грубка з відео
+const o={ring:false,L:1100,edge:8,tops:2,pairs:4,auto:true,door:'razom',cx:0,cy:255,damp:'front',mat:'fire',clean:'both',chim:'pipe',fuel:'wood',pipe:4,glue:false,glueH:2,skin:'no',wall:'',hideG:false,done:false};
+if(KURS)Object.assign(o,FILM);
 const autoPairs=()=>o.L<900?3:o.L<1150?4:5; // 1100 і 1150 як на двох татових грубках
-try{const s=JSON.parse(localStorage.getItem('grubka3')||'{}');for(const k in o)if(typeof s[k]===typeof o[k])o[k]=s[k]}catch{}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in o)if(typeof s[k]===typeof o[k])o[k]=s[k]}catch{}
 if(o.damp==='side')o.damp='left';if(!['both','left','right'].includes(o.clean))o.clean='both';
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',keep);
-function keep(){try{localStorage.setItem('grubka3',JSON.stringify(o));
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(o));
   const id=new URLSearchParams(location.search).get('o');if(id)localStorage.setItem('g3save',JSON.stringify({id,g3:{...o,done:true}}))}catch{}}
 let m=build(o),row=m.rows.length,cut=false,smoke=false,heat=false,showWeak=false,timer=0,tab='pick',q=0;
+/* уроки курсу: який ряд у якому уроці */
+const UR=['','Матеріали й інструмент','Основа і маяки','Дверцята','Дно груби','Перекриття груби','Канали','Перевал','Перекриття','Перехід на комин'];
+const urok=r=>r<=2?2:r<=4?3:r<=9?4:r===10?5:r<=m.last-2?6:r<=m.last?7:r<=m.lastE+m.nt?8:9;
 const cm=v=>String(Math.round(v/10)).replace('.',',');
 
 /* ---------- 3D ---------- */
@@ -128,6 +134,7 @@ new ResizeObserver(fit).observe(box);
 /* ---------- план ряду ---------- */
 function plan(){
   const R=m.rows[row-1],S=m.L;let s=`<svg viewBox="-60 -20 ${S+80} ${B+40}" role="img" aria-label="План ряду ${row}"><rect width="${S}" height="${B}" fill="${R.kind.startsWith('комин')?'#efe8e1':'#4a423c'}"/>`;
+  for(const b of R.keep||[])s+=`<rect x="${b.x}" y="${b.y}" width="${b.dx}" height="${b.dy}" rx="4" fill="#a58a5b" stroke="#3a2015" stroke-width="3"/>`;
   const seen=R.b.filter(b=>b.dz===120||!R.b.some(q=>q!==b&&q.z>b.z&&q.x<b.x+b.dx&&b.x<q.x+q.dx&&q.y<b.y+b.dy&&b.y<q.y+q.dy));
   for(const b of seen){s+=`<rect x="${b.x}" y="${b.y}" width="${b.dx}" height="${b.dy}" rx="4" fill="${b.fire?'#d9b36c':'#c0563a'}" stroke="#3a2015" stroke-width="3"/>`;
     if(b.cut){const v=b.dx<b.dy,X=b.x+b.dx/2,Y=b.y+b.dy/2,l=b.len>=249?Math.min(b.dx,b.dy):b.len;s+=`<text x="${X}" y="${Y+13}" font-size="38" text-anchor="middle" fill="${b.fire?'#1d1a18':'#fff'}" font-family="system-ui,sans-serif"${v?` transform="rotate(-90 ${X} ${Y})"`:''}>${cm(l)}</text>`}}
@@ -145,6 +152,8 @@ function plan(){
   $('rowN').textContent=`Ряд ${row} з ${m.rows.length}`;$('kind').textContent=R.kind;
   $('todo').innerHTML=R.todo.map(t=>`<li>${t}</li>`).join('');
   $('rowInfo').textContent=`Цегла ${R.b.every(b=>b.fire)?'вогнетривка':'червона'}: цілих ${R.b.length-cutN}, різаних ${cutN}.`;
+  if(KURS){const u=urok(row);$('vid').href='/kurs#urok-'+u;$('vid').removeAttribute('target');$('vid').textContent=`▶ До уроку ${u}`;
+    for(const b of $('ur').children){const on=+b.dataset.u===u;if(on&&b.getAttribute('aria-pressed')!=='true')$('ur').scrollTo({left:b.offsetLeft-60,behavior:'smooth'});b.setAttribute('aria-pressed',on)}return}
   $('vid').hidden=R.vid==null;$('vid').href=VIDEO+R.vid+'s';$('vid').textContent=`▶ Відео (${Math.floor(R.vid/60)}:${String(R.vid%60).padStart(2,'0')})`;
 }
 
@@ -171,7 +180,7 @@ function calc(){
   n.red.need+=more;n.kg=Math.round((n.kg+more*BRKG)/50)*50;const up=(v,s)=>Math.ceil(v/s)*s,all=n.fire.need+n.red.need,ch=m.brick?Math.min(n.red.need,o.pipe*PM):0,buyF=up(n.fire.need*1.1,10),buyR=up((n.red.need-ch)*1.1,10),buyC=up(ch*1.1,10),merC=Math.ceil(7*ch/350),mer=Math.ceil(7*(all-ch)/350); // комин рахуємо окремо
   $('kBrI').innerHTML=ico('stack');$('kMeI').innerHTML=ico('bag');$('kKgI').innerHTML=ico('kg');
   const [hx,hy]=chHalf(),wS=m.skin&&wrap(free(),m.L/1000,B/1000,m.H/1000),wC=m.brick&&o.glue&&wrap(freeC(),2*hx/1000,2*hy/1000,gh());
-  list=[['Грубка',1],['Цегла вогнетривка',buyF,'шт'],['Цегла червона',buyR,'шт'],['Мертель',mer,'мішків'],['Дріт 2 мм',up(n.wire+5,5),'м'],['Кутник 40 мм',o.door==='razom'?1:2,'м'],['Рушта',1,'шт'],
+  list=[['Грубка',1],['Цегла вогнетривка',buyF,'шт'],['Цегла червона',buyR,'шт'],['Мертель',mer,'мішків'],['Дріт 2 мм',up(n.wire+5,5),'м'],['Кутник 40 мм',(o.door==='razom'?1:2)+(m.ring?1:0),'м'],['Рушта',1,'шт'],
     ...(o.door==='razom'?[['Дверцята високі, 25×50 см',1,'шт']]:[[o.door==='sklo'?'Дверцята зі склом':'Дверцята топкові',1,'шт'],['Дверцята піддувала',1,'шт']]),
     ['Дверці на чистку 13×13',(o.clean==='both'?2:1)*(m.lay?2:1),'шт'],['Шибер',1,'шт'],...wrapRows(wS),['Комин',1],['Цегла червона',buyC,'шт'],['Мертель',merC,'мішків'],['Труба сендвіч 150',m.brick?0:o.pipe,'м'],...wrapRows(wC)].filter(r=>r[1]).map(r=>r[2]==='мішків'?[r[0],r[1],r[1]===1?'мішок':r[1]<5?'мішки':'мішків']:r);
   $('kBr').textContent=buyF+buyR+buyC;$('kMe').textContent=mer+merC;$('kKg').textContent='≈'+(n.kg/1000).toFixed(1).replace('.',',')+' т';
@@ -278,6 +287,10 @@ const go=r=>{stop();row=Math.max(1,Math.min(m.rows.length,r));show()};
 function go2(t){stop();tab=t;$('tabs').hidden=!o.done;$('footP').hidden=t!=='pick';$('footR').hidden=t!=='rows';$('foot').hidden=t!=='pick'&&t!=='rows';for(const b of $('tabs').children){const on=b.dataset.t===t;b.setAttribute('aria-pressed',on);$('t-'+b.dataset.t).hidden=!on}
   if(t==='rows'){if(smoke||showWeak||cut||heat){smoke=showWeak=cut=heat=false}row=1}else row=m.rows.length;if(t!=='chk')showWeak=false;if(t==='pick')ask();sync();checks()}
 for(const b of $('tabs').children)b.onclick=()=>go2(b.dataset.t);
+if(KURS){$('ur').innerHTML=UR.map((t,u)=>u>1?`<button data-u="${u}"><b>Урок ${u}</b>${t}</button>`:'').join('');
+  for(const b of $('ur').children)b.onclick=()=>toU(+b.dataset.u);
+  $('film').onclick=()=>{Object.assign(o,FILM,{edge:8,tops:2,door:'razom',mat:'fire',clean:'both',chim:'pipe',glue:false,skin:'no',hideG:false});q=0;ch();toast('Це знову грубка з відео')}}
+function toU(u){if(u===1)return go2('mat');if(u>9)return go2('chk');if(tab!=='rows')go2('rows');for(let r=1;r<=m.rows.length;r++)if(urok(r)===u)return go(r)}
 $('row').oninput=e=>go(+e.target.value);$('prev').onclick=()=>go(row-1);$('next').onclick=()=>go(row+1);
 for(const b of $('fuel').querySelectorAll('button'))b.onclick=()=>{o.fuel=b.dataset.f;sync();checks()};
 $('pipe').oninput=e=>{o.pipe=+e.target.value;calc()};
@@ -305,5 +318,5 @@ $('copy').onclick=async()=>{
   if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
   navigator.clipboard.writeText(text).then(()=>toast('Скопійовано. Встав у Viber.'),()=>toast('Не вдалося, скопіюй текст руками'));
 };
-$('pipe').value=o.pipe;fit();head();calc();show();view();go2('pick');
+$('pipe').value=o.pipe;fit();head();calc();show();view();{const u=KURS&&+new URLSearchParams(location.search).get('urok');go2(KURS?'rows':'pick');if(u)toU(u)}
 })();

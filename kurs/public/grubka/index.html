@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uk" data-kurs><head><meta charset="utf-8">
+<title>Грубка 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/grubka/grubka.css">
+
+</head>
+<body>
+<header><a class="home" href="/kurs">‹ До курсу</a><h1>Грубка 3D</h1><span id="size"></span></header>
+<main>
+<div id="view"><div id="over"><button id="cut" aria-pressed="false">Розріз</button><button id="smoke" aria-pressed="false">Дим</button><button id="heat" aria-pressed="false">Тепло</button></div><button id="noG" hidden>Сховати клей</button><div id="turn">↻ Крути грубку пальцем</div></div>
+<div id="fuel" hidden><div class="two t0"><button data-f="wood">Дрова</button><button data-f="coal">Вугілля</button></div><p class="hint" id="fuelN"></p></div>
+<div id="heatL" hidden><i></i><p class="hint"><b>холодніше</b><b>гарячіше</b></p><p class="hint">Приблизно, це не вимір. Найгарячіше перекриття топки й задні канали: там шви й дріт найважливіші.</p></div>
+<nav id="tabs"><button data-t="pick">Вибір</button><button data-t="rows">Ряди</button><button data-t="mat">Матеріали</button><button data-t="chk">Перевірка</button></nav>
+
+<section id="t-pick">
+<button id="film">↺ Грубка, як у відео</button>
+<div id="dots"></div><p class="hint" id="stp"></p><h2 id="q"></h2><div id="a"></div>
+</section>
+
+<section id="t-rows" hidden>
+<div id="ur" aria-label="Уроки"></div>
+<input type="range" id="row" min="1" aria-label="Номер ряду">
+<div id="plan"></div>
+<p class="hint">Вигляд зверху. Цифра: різана цегла, см. Сіра лінія: дріт. <span id="rowInfo"></span></p>
+<ul id="todo"></ul>
+<div class="two"><button id="play">▶ Показати всі</button><a id="vid" class="btn" target="_blank" rel="noopener"></a></div>
+</section>
+
+<section id="t-mat" hidden>
+<div class="big"><div><i id="kBrI"></i><b id="kBr"></b>цеглин</div><div><i id="kMeI"></i><b id="kMe"></b>мішків мертелю</div><div><i id="kKgI"></i><b id="kKg"></b>вага</div></div>
+<table id="mat"></table><p class="hint" id="detail"></p>
+<h2>Переслати список</h2><p class="hint">Собі, у магазин або замовнику. Текст можна змінити прямо тут.</p><textarea id="msg" rows="16" aria-label="Текст для людини"></textarea><button id="msg0" hidden>Повернути, як було</button>
+<button id="copy" class="go">Переслати</button>
+</section>
+
+<section id="t-chk" hidden>
+<label class="sl">Димар над грубкою <b id="pN"></b><input type="range" id="pipe" min="2" max="8" step="0.5"></label>
+<div id="checks"></div>
+<h2>Як робимо ми і як за ДБН</h2>
+<div id="norms"></div>
+<h2>Цікаво знати</h2>
+<details class="f"><summary>Яка температура в комині?</summary><p>З топки дим виходить 800–1000°, а в комин після каналів має зайти приблизно 120–250°. Гарячіше: тепло летить надвір. Холодніше за 110°: сіде волога, комин мокріє.</p></details>
+<details class="f"><summary>Як перевірити без термометра?</summary><p>Поклади суху паличку поперек отвору шибера на 20–30 хвилин. Стала кольору скоринки хліба: добре. Не змінилась: дим захолодний. Почорніла: загарячий.</p></details>
+<details class="f"><summary>Коли горить сажа</summary><p>У дослідах дим доходив майже до 1100°. Тому комин чистять щонайменше раз на рік, а впритул до цегли дерево не кладуть: 12 см цегли й дим 400° уже можуть його запалити.</p></details>
+<details class="f"><summary>Чому дерево темніє біля комина</summary><p>Якщо роками гріти його понад 100°, воно висихає, темніє і загоряється легше, ніж свіже. Тому важить не один день, а роки.</p></details>
+<details class="f"><summary>Які дрова кращі?</summary><p>Дуб і граб важчі за сосну, тому з такої самої купи тепла більше й горять довше. Головне, щоб дрова були сухі: мокрі дають сажу й воду в комині.</p></details>
+<details class="f"><summary>Скільки класти палива</summary><p>Дров шар 25–35 см, камʼяного вугілля 10–16 см. До верху топки лишай пів метра, якщо вона висока, щоб дим догорав.</p></details>
+<details class="f"><summary>Вата біля комина</summary><p>Плита з фольгою Rockwool Firerock 3 см витримує до 580°.</p></details>
+<p class="hint">Звідки цифри: <a href="https://dnaop.com/html/32609_10.html" target="_blank" rel="noopener">ДБН В.2.5-67</a>, <a href="https://dnaop.com/html/32609_29.html" target="_blank" rel="noopener">додаток У</a>, <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir83-2771.pdf" target="_blank" rel="noopener">досліди NIST</a>, <a href="https://www.zhitomir.info/post_3165.html" target="_blank" rel="noopener">поради пічника</a>, <a href="https://www.rockwool.com/siteassets/rw-ua/pdf/firerock.pdf" target="_blank" rel="noopener">Rockwool</a>.</p>
+</section>
+</main>
+<div id="foot"><div id="footP" class="two"><button id="qb">‹ Назад</button><button id="qn" class="go">Далі ›</button></div><div id="footR" hidden><div class="nav"><button id="prev" aria-label="Попередній ряд">‹</button><div><b id="rowN"></b><span id="kind"></span></div><button id="next" aria-label="Наступний ряд">›</button></div></div></div>
+<div id="toast" role="status"></div>
+<script src="/grubka/three.min.js"></script>
+<script src="/grubka/model.js"></script>
+<script src="/grubka/grubka.js"></script>
+
+</body></html>
