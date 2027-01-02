@@ -131,12 +131,18 @@ function showCourse(c) {
     s.append(el('span', 'n', l.done ? '✓' : l.num), t); steps.append(s);
   }
   view.append(steps);
+  if (c.id === 'grubka' && c.lessons.length) {
+    const box = el('div', 'acts');
+    box.append(link('btn ghost', 'Порядовка грубки у 3D', '/grubka'));
+    steps.before(box);
+  }
   if (c.consultHoursLeft > 0) view.append(el('p', 'note', `Супровід майстра Анатолія: залишилось дзвінків: ${c.consultHoursLeft}. Напишіть у Viber, щоб домовитись про час: дзвінки за попереднім записом, у вільні години майстра. Фото кладки покажете під час дзвінка.`));
 }
 function drawActs(l) {
   const c = me.courses.find(x => x.lessons.includes(l)), next = c.lessons[c.lessons.indexOf(l) + 1];
   const after = next ? '#urok-' + next.id : '#kurs-' + c.id, box = document.getElementById('acts');
   box.replaceChildren();
+  if (c.id === 'grubka') box.append(link('btn ghost', l.num === 1 ? 'Матеріали на грубку у 3D' : 'Порядовка цього уроку у 3D', '/grubka?urok=' + l.num));
   if (l.done) {
     const undo = el('button', 'btn ghost', '✓ Пройдено (зняти позначку)');
     undo.onclick = () => setDone(l, false).then(() => drawActs(l)).catch(saveFailed);
