@@ -198,8 +198,26 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 .rev{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}@media(min-width:760px){.rev{grid-template-columns:repeat(3,1fr)}}.rev figure{margin:0;background:var(--card);border-radius:16px;padding:22px;border-left:5px solid var(--fire)}.rev blockquote{margin:0 0 12px;font-size:19px;line-height:1.5}.rev figcaption{color:var(--mute);font-size:16px;font-weight:600}.revn{color:var(--mute);font-size:16px;margin:14px 0 0}
 .rstrip{overflow-x:auto;overflow-y:hidden;margin-top:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.rstrip::-webkit-scrollbar{display:none}.rtr{display:flex;gap:14px;width:max-content}.rc{display:block;width:300px;flex:none;background:#fff;border:3px solid #1877f2;border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}.rc img{display:block;width:100%;height:auto}.rb{display:block;background:#1877f2;color:#fff;font-weight:700;font-size:15px;padding:6px 12px}.revn a{color:var(--brick);font-weight:700}
 .kor{margin:22px 0 0;font-size:17px;line-height:2;color:#d9cbc0}.kor a{color:#fff}
-.g3{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}.g3 img{width:100%;height:auto;border-radius:14px;display:block}@media(max-width:700px){.g3{grid-template-columns:1fr}}
+
 .hero .brand{font-size:clamp(38px,5.4vw,60px);font-weight:800;line-height:1.05;color:#fff;margin:0 0 10px;max-width:none}.hero h1{font-size:clamp(23px,2.6vw,32px)!important;line-height:1.2}
+
+/* живий показ програми */
+#prohrama{padding:44px 0;background:var(--soot);color:#f3ece6}#prohrama h2{margin:0 0 8px}#prohrama .ld{margin:0;font-size:19px;color:#d9cbc0}
+#pokaz{display:grid;gap:14px;margin-top:20px}
+.zpg{position:relative;padding:3px;border-radius:22px;overflow:hidden;isolation:isolate;box-shadow:0 0 46px -10px rgba(255,122,47,.55)}
+.zpg:before{content:"";position:absolute;z-index:-1;inset:-50%;background:conic-gradient(#3a2418,#3a2418 55%,#ff7a2f 78%,#ffd08a 86%,#ff7a2f 92%,#3a2418);animation:pgr 9s linear infinite}@keyframes pgr{to{transform:rotate(1turn)}}
+.zpv{position:relative;aspect-ratio:1;border-radius:19px;overflow:hidden;background:#241b16 url(img/pokaz.jpg) center/cover}.zpv canvas{display:block;width:100%;height:100%;cursor:grab}
+.zpc{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:99px;background:var(--fire);color:#1b0f08;font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none}.zpc:empty{display:none}.zpc.in{animation:pcin .6s ease-out}@keyframes pcin{from{opacity:0;transform:translate(-50%,14px)}}
+.zpz,.zpr{position:absolute;top:14px;margin:0;font-weight:700;font-size:17px;pointer-events:none;padding:5px 11px;border-radius:99px;background:rgba(19,17,13,.72)}.zpr:empty{display:none}.zpz{left:14px}.zpr{right:14px;color:#ffb27d}
+.zpa{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font:600 16px Rubik,system-ui,sans-serif;cursor:pointer}.zpa[hidden]{display:none}
+.zpk{display:grid;gap:8px;align-content:start}.zpk>div{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:14px;background:#231c18;border:2px solid transparent;transition:border-color .5s,box-shadow .5s}.zpk>div.on,.zpk button.on{border-color:var(--fire);box-shadow:0 0 22px -4px var(--fire)}
+.zpk span{font-weight:600;font-size:16px}.zpk i{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;font-style:normal}.zpk button{min-height:46px;padding:0 4px;border:0;border-radius:10px;background:#33281f;color:#f3ece6;font:600 16px Rubik,system-ui,sans-serif;cursor:pointer;transition:background .4s,color .4s}.zpk [aria-pressed=true]{background:var(--fire);color:#1b0f08}
+.zpk .zp2{grid-template-columns:1fr 1fr;padding:0;background:none;border:0}.zpk .zp2 button{border:2px solid transparent;min-height:52px;font-size:17px}
+.zpo{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:18px}.zpo li{padding-left:26px;position:relative}.zpo li:before{content:"";position:absolute;left:2px;top:.45em;width:12px;height:8px;background:var(--fire);border-radius:2px}
+#prohrama .btn{margin-top:20px}#prohrama .sm{margin:10px 0 0;color:#b9aea6;font-size:16px}#prohrama .sm a{color:#ffb27d}.no3d .zpk,.no3d .zpa{display:none}
+@media(max-width:420px){.zpz,.zpr{font-size:14px;top:10px}.zpk>div{grid-template-columns:76px 1fr;gap:4px;padding-left:9px}.zpk i{gap:3px}.zpk button{font-size:15px;padding:0}.zpk .zp2 button{font-size:16px}.zpk span{font-size:15px}}
+@media(min-width:860px){#pokaz{grid-template-columns:minmax(0,1.15fr) 1fr;gap:28px;align-items:center}}
+@media(prefers-reduced-motion:reduce){.zpg:before,.zpc.in{animation:none}}
 </style>
 <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","zwyjpzcraw");</script>
 <style>@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#1d1916;--mute:#5c534d;--card:#f5f1ed;--line:#ddd3cb;color-scheme:light}}</style>
@@ -317,12 +335,23 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 </section>
 
 
-<section id="g3d">
- <div class="w g3">
-  <img src="img/mini.jpg" alt="Маленька грубка у 3D: вогонь і хід диму" loading="lazy" decoding="async">
-  <div><h2>Грубка у 3D з порядовкою</h2>
-  <p>Покрутіть маленьку грубку, подивіться, як усередині йде дим, і пройдіть кожен ряд цегли. Безкоштовно.</p>
-  <a class="btn call" href="/grubka-3d">Подивитись</a></div>
+<section id="prohrama">
+ <div class="w">
+  <h2>Програма «Грубка у 3D»</h2>
+  <p class="ld">Виберіть розмір своєї грубки й подивіться на неї з усіх боків ще до того, як купите цеглу. Спробуйте прямо тут.</p>
+  <div id="pokaz">
+   <div class="zpg"><div class="zpv"><p class="zpz"></p><p class="zpr"></p><p class="zpc" aria-hidden="true"></p><button type="button" class="zpa" data-a="demo" hidden>▶ Показ</button></div></div>
+   <div><div class="zpk">
+    <div data-g="L"><span>Довжина</span><i><button type="button" data-k="L" data-v="900" aria-pressed="false">90</button><button type="button" data-k="L" data-v="1100" aria-pressed="true">110</button><button type="button" data-k="L" data-v="1300" aria-pressed="false">130</button><button type="button" data-k="L" data-v="1500" aria-pressed="false">150</button></i></div>
+    <div data-g="e"><span>Висота</span><i><button type="button" data-k="e" data-v="6" aria-pressed="false">низька</button><button type="button" data-k="e" data-v="8" aria-pressed="true">середня</button><button type="button" data-k="e" data-v="10" aria-pressed="false">висока</button></i></div>
+    <div data-g="c"><span>Комин</span><i><button type="button" data-k="c" data-v="front" aria-pressed="true">спереду</button><button type="button" data-k="c" data-v="back" aria-pressed="false">ззаду</button><button type="button" data-k="c" data-v="brick" aria-pressed="false">з цегли</button></i></div>
+    <div class="zp2"><button type="button" data-a="smoke" data-g="smoke" aria-pressed="false">Вогонь і дим</button><button type="button" data-a="rows" data-g="rows">Скласти по рядах</button></div>
+   </div>
+   <ul class="zpo"><li>Порядовка кожного ряду для вашого розміру</li><li>Скільки цегли, розчину й заліза купити</li><li>Підказки, де в кладці слабкі місця</li></ul>
+   <a class="btn call" href="tel:+380678014880">Дізнатися про програму</a>
+   <p class="sm"><a href="/grubka-3d">Безкоштовно: маленька грубка з порядовкою ›</a></p>
+   <p class="sm">Програму готуємо до продажу разом з <a href="https://kurs.sadybaanatoliya.com">відеокурсом</a>. Подзвоніть, розкажемо, коли буде.</p></div>
+  </div>
  </div>
 </section>
 
@@ -493,5 +522,6 @@ new IntersectionObserver(e=>{on=e[0].isIntersecting;last=0},{threshold:.1}).obse
 function f(t){if(on&&t>hold){const dt=last?Math.min(t-last,60):0;pos+=dt*0.03;const h=r.scrollWidth/2;if(pos>=h)pos-=h;r.scrollLeft=pos}last=t;requestAnimationFrame(f)}
 requestAnimationFrame(f)})();
 </script>
+<script src="pokaz.js" defer></script>
 </body>
 </html>

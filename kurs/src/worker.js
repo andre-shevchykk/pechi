@@ -396,10 +396,22 @@ async function handleMedia(req, env, url) {
   return new Response(obj.body, { headers });
 }
 
+// 3D-грубка (/grubka): лише для учнів курсу «Грубка своїми руками» і адміна. Працює завдяки run_worker_first у wrangler.toml.
+async function handleGrubka(req, env, url) {
+  const a = await authenticate(req, env), page = /^\/grubka\/?$/.test(url.pathname);
+  if (a.error) return page ? new Response(null, { status: 302, headers: { ...SEC, Location: '/login?why=' + a.error, 'Cache-Control': 'no-store' } }) : text(401, 'no session');
+  const ok = a.user.role === 'admin' || await env.DB.prepare('SELECT 1 FROM enrollments WHERE user_id = ? AND course_id = ?').bind(a.user.id, DEFAULT_COURSE.id).first();
+  if (!ok) return page ? new Response(null, { status: 302, headers: { ...SEC, Location: '/kurs', 'Cache-Control': 'no-store' } }) : text(403, 'no access');
+  const r = await env.ASSETS.fetch(req), headers = new Headers(r.headers);
+  headers.set('Cache-Control', 'private, no-cache');
+  return new Response(r.body, { status: r.status, headers });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
+      if (/^\/grubka(\/|$)/.test(url.pathname)) return await handleGrubka(req, env, url);
       if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
         env = { ...env, APP_SECRET: await ensureSecret(env) };
         if (url.pathname.startsWith('/api/')) return await handleApi(req, env, url);
