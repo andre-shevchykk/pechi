@@ -13,7 +13,7 @@ try{ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e
 const st={L:1100,e:8,c:'front',smoke:false},cache={};
 const data=()=>{const k=[st.L,st.e,st.c].join();if(cache[k])return cache[k];const v=S.V[k];
   return cache[k]={L:st.L,W:S.W,H:v.H,top:v.t,cx:v.c[0],cy:v.c[1],clip:S.clip,path:v.p,rows:v.r.map((n,j)=>{const R=S.rows[n],z=v.z[j],b=[];for(let i=0;i<R.b.length;i+=7){const a=R.b.slice(i,i+7);b.push([a[0],a[1],a[2]+z,a[3],a[4],a[5],0,a[6]])}
-    return {z,b,i:R.i.map(o=>{const c={...o};for(const k of ['z0','z1'])if(k in c)c[k]+=z;return c})}})}};
+    return {z,b,w:R.w||[],i:R.i.map(o=>{const c={...o};for(const k of ['z0','z1'])if(k in c)c[k]+=z;return c})}})}};
 let D=data(),row=D.rows.length;
 /* ---------- сцена ---------- */
 ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.toneMapping=T.NeutralToneMapping||T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;view.prepend(ren.domElement);ren.domElement.style.touchAction='pan-y';
@@ -32,7 +32,7 @@ const skin=(n)=>canvas(256,128,(g,w,h)=>{g.fillStyle='#e9e6e2';g.fillRect(0,0,w,
   for(let i=0;i<620;i++){g.fillStyle=rnd()<.6?`rgba(80,50,34,${rnd()*.26})`:`rgba(255,250,240,${rnd()*.45})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2.4,1+rnd()*1.6)}for(let i=0;i<7+n;i++){g.fillStyle='rgba(60,36,24,.45)';g.fillRect(rnd()*w,rnd()*h,3+rnd()*9,1.5)}});
 const brickM=[0,1,2].map(n=>{const t=skin(n);return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:1.2,roughness:.92})}),mortM=new T.MeshStandardMaterial({color:'#94866f',roughness:1}),ironM=new T.MeshStandardMaterial({color:'#2b2c2f',roughness:.5,metalness:.55}),iron2=new T.MeshStandardMaterial({color:'#3d3f43',roughness:.42,metalness:.6}),steel=new T.MeshStandardMaterial({color:'#c4c7ca',roughness:.35,metalness:.55,side:T.DoubleSide}),knob=new T.MeshStandardMaterial({color:'#d4b27a',roughness:.35,metalness:.5}),coalM=new T.MeshStandardMaterial({color:'#3a2417',roughness:1}),glassM=new T.MeshBasicMaterial({color:'#ff8a34'});
 const unit=new T.BoxGeometry(1,1,1),FIRE=['#e8cda2','#e0bf90','#efdab8','#dcb68a','#e6c3a0'],RED=['#b9674d','#ad5a43','#c4775c','#a5533f'];
-let grp=null,sets=[],irons=[],puffs=[],flames=[],curves=[],cutNow=null;
+let build=0,grp=null,sets=[],irons=[],puffs=[],flames=[],curves=[],cutNow=null;
 const soft=canvas(64,64,g=>{const l=g.createRadialGradient(32,32,0,32,32,32);l.addColorStop(0,'rgba(255,255,255,1)');l.addColorStop(.4,'rgba(255,255,255,.45)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(0,0,64,64)});
 const flameT=canvas(64,128,g=>{for(const [w,h,c] of [[30,120,'rgba(255,90,10,.55)'],[21,92,'rgba(255,160,30,.75)'],[12,58,'rgba(255,240,170,.95)']]){g.fillStyle=c;g.filter='blur(4px)';g.beginPath();g.moveTo(32,126-h);g.quadraticCurveTo(32+w*1.3,100,32,124);g.quadraticCurveTo(32-w*1.3,100,32,126-h);g.fill()}});
 function make(cut){
@@ -72,14 +72,18 @@ function inside(){ // вогонь, дрова, дим
   const n=110;for(let k=0;k<n;k++){const s=new T.Sprite(new T.SpriteMaterial({map:soft,transparent:true,depthWrite:false}));s.userData={t:k/n,a:k*2.4,r:10+k*13%26};grp.add(s);puffs.push(s)}
 }
 const hot=new T.Color('#ff7420'),mid=new T.Color('#ffc58a'),cold=new T.Color('#f4f8fb');
-const reveal=()=>{const n=Math.max(1,Math.min(row,D.rows.length));sets.forEach(s=>s.m.count=s.e[n-1]);irons.forEach((g,k)=>g.visible=k<n);ren.shadowMap.needsUpdate=true};
+/* дріт лежить зверху на ряду: видно на тому ряду, який зараз кладуть */
+let wire=null;const wires=n=>{if(wire){wire.removeFromParent();wire=null}if(!build||row>=D.rows.length)return;const R=D.rows[n-1];if(!R.w.length)return;wire=new T.Group();
+  for(let i=0;i<R.w.length;i+=4){const [a,b,c,d]=R.w.slice(i,i+4);part(wire,Math.min(a,c)-4,Math.min(b,d)-4,R.z+131,Math.abs(c-a)+8,Math.abs(d-b)+8,11,wireM)}grp.add(wire)};
+const wireM=new T.MeshStandardMaterial({color:'#ffffff',roughness:.4,emissive:'#aeb8be'});
+const reveal=()=>{const n=Math.max(1,Math.min(row,D.rows.length));sets.forEach(s=>s.m.count=s.e[n-1]);irons.forEach((g,k)=>g.visible=k<n);wires(n);ren.shadowMap.needsUpdate=true};
 /* ---------- зміна розміру: грубка плавно витягується ---------- */
-let stretch=null,build=0;
+let stretch=null;
 function apply(ch){const a=D;Object.assign(st,ch);D=data();row=D.rows.length;build=0;make(st.smoke);reveal();
   if(!calm&&(a.L!==D.L||a.top!==D.top))stretch={t:0,z:a.L/D.L,y:a.top/D.top};labels()}
 /* ---------- камера ---------- */
 const TOP=Math.max(...Object.values(S.V).map(v=>v.t)),turn={a:-.66,p:.2,v:0};let dist=0,ty=0,drag=null,wasSmoke=false;
-const want=()=>{const t=Math.tan(cam.fov*Math.PI/360),H=D.top*.55+TOP*.45+560;return [Math.max(H/2/t,(D.L*.5+1100)/2/t/cam.aspect)*1.06,(D.top+120)*.5-170]};
+const want=()=>{const t=Math.tan(cam.fov*Math.PI/360),H=D.top*.55+TOP*.45+560;const k=Math.max(H/2/t,(D.L*.5+1100)/2/t/cam.aspect)*1.06;return build?[k*.8,D.rows[Math.min(row,D.rows.length)-1].z*.6+150]:[k,(D.top+120)*.5-170]};
 function aim(k){const [d,y]=want();dist+=(d-dist)*k;ty+=(y-ty)*k;const c=Math.cos(turn.p);cam.position.set(Math.sin(turn.a)*c*dist,ty+Math.sin(turn.p)*dist,Math.cos(turn.a)*c*dist);cam.lookAt(0,ty,0)}
 function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();aim(1)}
 new ResizeObserver(size).observe(view);
@@ -89,11 +93,11 @@ for(const n of ['pointerup','pointercancel'])el.addEventListener(n,()=>drag=null
 /* ---------- сценарій показу ---------- */
 const MOVES=[
  [4.5,'Крутіть грубку пальцем','',{}],
- [3.2,'Міняйте довжину','L',{L:1300}],[3.2,'Міняйте довжину','L',{L:1500}],[3.2,'Міняйте довжину','L',{L:900}],
- [3.2,'Міняйте висоту','e',{e:10}],[3.2,'Міняйте висоту','e',{e:6}],[2.6,'Міняйте висоту','e',{e:8,L:1100}],
+ [3.2,'Міняйте довжину','L',{L:1300}],[3.2,'Міняйте довжину','L',{L:700}],
+ [3.2,'Міняйте висоту','e',{e:9}],[3.2,'Міняйте висоту','e',{e:6}],[2.6,'Міняйте висоту','e',{e:8,L:1100}],
  [3.8,'Вибирайте комин','c',{c:'brick'}],[3.8,'Вибирайте комин','c',{c:'back'}],[2.6,'Вибирайте комин','c',{c:'front'}],
  [9,'Дивіться, як іде дим','smoke',{smoke:true}],
- [8.5,'Складайте ряд за рядом','rows',{smoke:false},'build']];
+ [11.5,'Складайте ряд за рядом','rows',{smoke:false},'build']];
 let demo=!calm,step=-1,left=0;
 const cap=q('.zpc'),glow=k=>all('[data-g]').forEach(g=>g.classList.toggle('on',g.dataset.g===k));
 function say(t){if(cap.textContent===t)return;cap.classList.remove('in');cap.textContent=t;if(t){void cap.offsetWidth;cap.classList.add('in')}}
@@ -110,15 +114,16 @@ root.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-a]');
 let on=true,last=0,tm=0;if(window.IntersectionObserver)new IntersectionObserver(e=>{on=e[e.length-1].isIntersecting}).observe(view);
 function draw(now){requestAnimationFrame(draw);if(!on||document.hidden||!view.clientWidth)return;const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
   if(demo&&!drag){left-=dt;if(left<=0)next()}
-  if(build){build-=dt;if(build<=0){row++;reveal();build=row>=D.rows.length?0:.24}}
-  q('.zpr').textContent=row<D.rows.length?`Ряд ${row}`:'';
+  if(build){build-=dt;if(build<=0){row++;const w=D.rows[row-1].w.length;build=row>=D.rows.length?0:w?.55:.24;reveal();if(demo)say(w?'У каналах кладемо дріт':'Складайте ряд за рядом')}}
+  q('.zpr').textContent=row<D.rows.length?`Ряд ${row}${D.rows[row-1].w.length?' · дріт':''}`:'';
   if(stretch){stretch.t=Math.min(1,stretch.t+dt/1.1);const k=1-Math.pow(1-stretch.t,3);grp.scale.set(1,stretch.y+(1-stretch.y)*k,stretch.z+(1-stretch.z)*k);ren.shadowMap.needsUpdate=true;if(stretch.t===1)stretch=null}
   if(!drag){
+    if(build)turn.p+=(.62-turn.p)*Math.min(1,dt*1.5);else if(demo||turn.up)turn.p+=(.2-turn.p)*Math.min(1,dt*1.2);turn.up=!!build||turn.up&&turn.p>.22; // ряди видно зверху
     if(st.smoke&&(demo||!wasSmoke||turn.to)){ // розріз видно лише з одного боку: підводимо туди й ледь гойдаємо
       if(!wasSmoke)turn.to=true;const g=-1.25+(calm?0:Math.sin(tm*.35)*.22);let d=(g-turn.a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;turn.a+=d*(calm?1:Math.min(1,dt*1.6))}
     else if(Math.abs(turn.v)>.0005){turn.a+=turn.v;turn.v*=.94}
     else if(demo)turn.a+=dt*.2}
-  else turn.to=false;
+  else turn.to=turn.up=false;
   wasSmoke=st.smoke;
   if(st.smoke&&curves[0]){for(const s of puffs){const u=s.userData;u.t=(u.t+dt*.055)%1;const t=u.t;s.position.copy(curves[0].getPointAt(t));s.position.x+=Math.sin(u.a+t*30)*u.r;s.position.y+=Math.cos(u.a*1.7+t*26)*u.r*.6;s.scale.setScalar(95+t*50);t<.35?s.material.color.lerpColors(hot,mid,t/.35):s.material.color.lerpColors(mid,cold,(t-.35)/.65);s.material.opacity=.85*Math.min(1,t*14,(1-t)*9)}
     for(const s of flames){const u=s.userData,k=.82+.2*Math.sin(tm*9+u.k*1.7)+.1*Math.sin(tm*17+u.k);s.scale.set(u.w,u.h*k,1);s.position.y=u.y+u.h*k/2-22}

@@ -210,6 +210,7 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
 .zpc{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:99px;background:var(--fire);color:#1b0f08;font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none}.zpc:empty{display:none}.zpc.in{animation:pcin .6s ease-out}@keyframes pcin{from{opacity:0;transform:translate(-50%,14px)}}
 .zpz,.zpr{position:absolute;top:14px;margin:0;font-weight:700;font-size:17px;pointer-events:none;padding:5px 11px;border-radius:99px;background:rgba(19,17,13,.72)}.zpr:empty{display:none}.zpz{left:14px}.zpr{right:14px;color:#ffb27d}
 .zpa{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font:600 16px Rubik,system-ui,sans-serif;cursor:pointer}.zpa[hidden]{display:none}
+.zpu{margin:12px 0 0;font-size:16px;line-height:1.4;color:#d9cbc0}
 .zpk{display:grid;gap:8px;align-content:start}.zpk>div{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:14px;background:#231c18;border:2px solid transparent;transition:border-color .5s,box-shadow .5s}.zpk>div.on,.zpk button.on{border-color:var(--fire);box-shadow:0 0 22px -4px var(--fire)}
 .zpk span{font-weight:600;font-size:16px}.zpk i{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;font-style:normal}.zpk button{min-height:46px;padding:0 4px;border:0;border-radius:10px;background:#33281f;color:#f3ece6;font:600 16px Rubik,system-ui,sans-serif;cursor:pointer;transition:background .4s,color .4s}.zpk [aria-pressed=true]{background:var(--fire);color:#1b0f08}
 .zpk .zp2{grid-template-columns:1fr 1fr;padding:0;background:none;border:0}.zpk .zp2 button{border:2px solid transparent;min-height:52px;font-size:17px}
@@ -340,17 +341,17 @@ footer{padding:28px 0 190px;color:var(--mute);font-size:15px;text-align:center}
   <h2>Програма «Грубка у 3D»</h2>
   <p class="ld">Виберіть розмір своєї грубки й подивіться на неї з усіх боків ще до того, як купите цеглу. Спробуйте прямо тут.</p>
   <div id="pokaz">
-   <div class="zpg"><div class="zpv"><p class="zpz"></p><p class="zpr"></p><p class="zpc" aria-hidden="true"></p><button type="button" class="zpa" data-a="demo" hidden>▶ Показ</button></div></div>
+   <div><div class="zpg"><div class="zpv"><p class="zpz"></p><p class="zpr"></p><p class="zpc" aria-hidden="true"></p><button type="button" class="zpa" data-a="demo" hidden>▶ Показ</button></div></div><p class="zpu"><b>Це умовний показ.</b> Сама програма виглядає інакше, і в ній є набагато більше.</p></div>
    <div><div class="zpk">
-    <div data-g="L"><span>Довжина</span><i><button type="button" data-k="L" data-v="900" aria-pressed="false">90</button><button type="button" data-k="L" data-v="1100" aria-pressed="true">110</button><button type="button" data-k="L" data-v="1300" aria-pressed="false">130</button><button type="button" data-k="L" data-v="1500" aria-pressed="false">150</button></i></div>
-    <div data-g="e"><span>Висота</span><i><button type="button" data-k="e" data-v="6" aria-pressed="false">низька</button><button type="button" data-k="e" data-v="8" aria-pressed="true">середня</button><button type="button" data-k="e" data-v="10" aria-pressed="false">висока</button></i></div>
+    <div data-g="L"><span>Довжина</span><i><button type="button" data-k="L" data-v="700" aria-pressed="false">70</button><button type="button" data-k="L" data-v="900" aria-pressed="false">90</button><button type="button" data-k="L" data-v="1100" aria-pressed="true">110</button><button type="button" data-k="L" data-v="1300" aria-pressed="false">130</button></i></div>
+    <div data-g="e"><span>Висота</span><i><button type="button" data-k="e" data-v="6" aria-pressed="false">низька</button><button type="button" data-k="e" data-v="8" aria-pressed="true">середня</button><button type="button" data-k="e" data-v="9" aria-pressed="false">висока</button></i></div>
     <div data-g="c"><span>Комин</span><i><button type="button" data-k="c" data-v="front" aria-pressed="true">спереду</button><button type="button" data-k="c" data-v="back" aria-pressed="false">ззаду</button><button type="button" data-k="c" data-v="brick" aria-pressed="false">з цегли</button></i></div>
     <div class="zp2"><button type="button" data-a="smoke" data-g="smoke" aria-pressed="false">Вогонь і дим</button><button type="button" data-a="rows" data-g="rows">Скласти по рядах</button></div>
    </div>
-   <ul class="zpo"><li>Порядовка кожного ряду для вашого розміру</li><li>Скільки цегли, розчину й заліза купити</li><li>Підказки, де в кладці слабкі місця</li></ul>
-   <a class="btn call" href="tel:+380678014880">Дізнатися про програму</a>
+   <ul class="zpo"><li>Порядовка кожного ряду для вашого розміру</li><li>Скільки цегли, мертелю, дроту й заліза купити</li><li>Підказки, де в кладці слабкі місця</li></ul>
+   <a class="btn call" href="tel:+380678014880">Замовити програму</a>
    <p class="sm"><a href="/grubka-3d">Безкоштовно: маленька грубка з порядовкою ›</a></p>
-   <p class="sm">Програму готуємо до продажу разом з <a href="https://kurs.sadybaanatoliya.com">відеокурсом</a>. Подзвоніть, розкажемо, коли буде.</p></div>
+   <p class="sm">Програма вже є. Подзвоніть, розкажемо, як її отримати.</p></div>
   </div>
  </div>
 </section>
